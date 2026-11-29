@@ -7,9 +7,9 @@ starting on pc.
 
 Currently implemented:
 - xmem.dll
+- d3d12_xs.dll
 
 Planned:
-- d3d12_xs.dll
 - GameInput.dll
 
 maybe some more coming soon.
