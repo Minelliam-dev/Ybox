@@ -13,3 +13,6 @@ Planned:
 - GameInput.dll
 
 maybe some more coming soon.
+
+
+(Also this project was made without the use of generative AI)
