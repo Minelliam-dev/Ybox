@@ -1,2 +1,15 @@
 # Ybox
 A list of dlls to run Xbox games on pc
+
+This project is aimed at recreating the missing dlls that an xbox game executable tries to load when running games,
+it does NOT include any game files or assets, it is just a collection of dlls that you can then use to get xbox games 
+starting on pc.
+
+Currently implemented:
+- xmem.dll
+
+Planned:
+- d3d12_xs.dll
+- GameInput.dll
+
+maybe some more coming soon.
