@@ -14,6 +14,7 @@ Currently working:
 
 Planned:
 - GameInput.dll
+- AcpHal.dll
 
 maybe some more coming soon.
 
