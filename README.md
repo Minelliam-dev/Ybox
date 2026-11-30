@@ -15,6 +15,7 @@ Currently working:
 Planned:
 - GameInput.dll
 - AcpHal.dll
+- xg_xs.dll
 - A dynamic shader Re-compiler (check shader info)
 
 
