@@ -11,6 +11,7 @@ Currently working:
 - xmem.dll
 - d3d12_xs.dll
 - chad.dll (lol)
+- xapu.dll
 
 Planned:
 - GameInput.dll
