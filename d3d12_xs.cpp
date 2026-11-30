@@ -1,6 +1,7 @@
-#include "D3d12.h"
 #include "windows.h"
-
+#include <d3d12.h>
+#include <dxgi1_6.h>
+#include <wrl.h>
 
 extern "C" {
 
@@ -17,8 +18,8 @@ extern "C" {
     }
 
     __declspec(dllexport)
-    HRESULT D3D12ConfigureVirtualMemoryX()
+    void D3D12ConfigureVirtualMemoryX() //used to be HRESULT but thats coming soon
     {
-        return nullptr;
+        return;
     }
 }

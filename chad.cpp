@@ -1,14 +1,20 @@
 #include "windows.h"
-#include "D3d12.h"
+#include "d3d12.h"
+#include <cstdint>
+
+class APU_ADDRESS {};
+class XDspStreamHandle {};
+class XDspCommand {};
+class commandSequence {};
+class XDspClientHandle {};
+
 
 extern "C" {
 
     __declspec(dllexport)
-    HRESULT XDspSubmitCommand(  
-         XDspStreamHandle handle,  
-         XDspCommand* command,  
-         uint32_t* commandSequence  
-    )
+    APU_ADDRESS ApuMapVirtualAddress(  
+        const void* virtualAddress  
+    );
 
     __declspec(dllexport)
     HRESULT XDspConnectWithMaximumStreamLimit(  
@@ -18,22 +24,22 @@ extern "C" {
         uint32_t maximumStreamCount,
         uint32_t maximumChannelCount,  
         XDspClientHandle* handle  
-    )
+    );
 
     __declspec(dllexport)
     HRESULT XDspDeactivate(  
-        XDspStreamHandle handle  
-    )
+        XDspStreamHandle handle
+    );
 
     __declspec(dllexport)
     HRESULT XDspDisconnect(  
         XDspClientHandle handle  
-    )
+    );
 
     __declspec(dllexport)
     HRESULT XDspSubmitCommand(  
         XDspStreamHandle handle,  
         XDspCommand* command,  
         uint32_t* commandSequence  
-    )
+    );
 }
