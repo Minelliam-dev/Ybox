@@ -68,16 +68,7 @@ extern "C" {
     __declspec(dllexport)
     void* WINAPI XMemVirtualAlloc(void* address, SIZE_T size, DWORD allocType, DWORD protect)
     {
-        // Strip or translate console-only bits before passing through
-        DWORD pcAllocType = allocType & (MEM_COMMIT | MEM_RESERVE | MEM_RESET | MEM_TOP_DOWN);
-        DWORD pcProtect   = protect & 0xFF;   // keep standard PAGE_* values only
-
-        void* p = VirtualAlloc(address, size, pcAllocType, pcProtect);
-        if (!p) {
-            // log it — you'll want a trace of every call while bringing this up
-            OutputDebugStringA("XMemVirtualAlloc failed\n");
-        }
-        return p;
+        return VirtualAlloc(address, size, pcAllocType, pcProtect);
     }
 
 }
