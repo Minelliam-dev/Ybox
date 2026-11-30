@@ -66,9 +66,9 @@ extern "C" {
     }
 
     __declspec(dllexport)
-    void* WINAPI XMemVirtualAlloc(void* address, SIZE_T size, DWORD allocType, DWORD protect)
+    PVOID WINAPI XMemVirtualAlloc(PVOID address, SIZE_T size, DWORD type, DWORD attributes, DWORD protect)
     {
-        return VirtualAlloc(address, size, allocType, protect);
+        return VirtualAlloc(address, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     }
 
 }
