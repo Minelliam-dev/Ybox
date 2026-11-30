@@ -12,6 +12,7 @@ Currently working:
 - d3d12_xs.dll
 - chad.dll (lol)
 - xapu.dll
+- XCRDAPI.dll
 
 Planned:
 - GameInput.dll
