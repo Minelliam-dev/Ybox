@@ -15,8 +15,22 @@ Currently working:
 Planned:
 - GameInput.dll
 - AcpHal.dll
+- A dynamic shader Re-compiler (check shader info)
+
 
 maybe some more coming soon.
+
+
+
+Shader info:
+
+the plan to go about shader compilation is to try and make a program that 
+takes the shaders and translates and compiles them for your machine, 
+if this will actually happen i don’t know, thats just the plan for now.
+
+this is primarily to make the runtime execution speed faster because an interpreter 
+would cause a lot of overhead when actually playing any games.
+
 
 Setup:
 
@@ -26,7 +40,7 @@ the general setup will be:
 - get you game files and executable                //NOT INCLUDED!!
 - put the executable into the game files folder    //NOT INCLUDED!!
 - put the dlls from this repo next to the executable
-- run the exe (on linux using wine)
+- run the exe (on linux using wine
 
 
 This project is being tested on the GTA 6 game files and executable,
