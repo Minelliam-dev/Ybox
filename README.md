@@ -4,7 +4,7 @@ This project is aimed at recreating the missing dlls that an xbox game executabl
 it does NOT include any game files or assets, it is just a collection of dlls that you can then use to get xbox games 
 starting on pc.
 
-State: Missing DLL crash
+State: Initialization crash
 
 
 Currently working:
@@ -13,11 +13,11 @@ Currently working:
 - chad.dll (lol)
 - xapu.dll
 - XCRDAPI.dll
-
-Planned:
 - GameInput.dll
 - AcpHal.dll
 - xg_xs.dll
+
+Planned:
 - A dynamic shader Re-compiler (check shader info)
 
 
