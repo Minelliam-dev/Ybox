@@ -105,18 +105,43 @@ extern "C" {
         else if (out == 0x20403000) {
             out = MEM_RESERVE | MEM_COMMIT;
         }
+        else if (out == 0x20402000 || 0x20003000 || 0x20403000) {
+            out = MEM_RESERVE;
+        }
 
         return out;
     }
 
+    DWORD GetWindowsProtectX(DWORD XboxProtect) {
+        DWORD out = XboxProtect;
+
+        if (out == 0x4) {
+            out = PAGE_READWRITE;
+        }
+        else if (out == 0x801) {
+             out = PAGE_NOACCESS;
+        }
+        else if (out == 0x22004) {
+             out = PAGE_READWRITE;
+        }
+        else if (out == 0x2404) {
+             out = PAGE_READWRITE | PAGE_WRITECOMBINE;
+        }
+        else if (out == 0x2004) {
+             out = PAGE_READWRITE;
+        }
+
+        return out;
+    }
+    
     __declspec(dllexport)
     PVOID WINAPI XMemVirtualAlloc(PVOID address, SIZE_T size, DWORD type, DWORD attributes, DWORD protect)
     {
         type = GetWindowsTypeX(type);
 
-        printf("Called XMemVirtualAlloc (xmem.cpp) Allocation type: 0x%X\n", type);
+        printf("Called XMemVirtualAlloc (xmem.cpp) Allocation size: 0x%X\n", size);
         
-        return VirtualAlloc(address, size, type, PAGE_READWRITE);
+        return VirtualAlloc(address, size, type, GetWindowsProtectX(protect));
     }
 
 }
