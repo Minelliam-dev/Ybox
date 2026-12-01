@@ -98,7 +98,7 @@ extern "C" {
     {
         OutPutString("Called XMemVirtualAlloc (xmem.cpp)");
         
-        return VirtualAlloc(address, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        return VirtualAlloc(address, size, type, protect);
     }
 
 }
