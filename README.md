@@ -4,10 +4,13 @@ This project is aimed at recreating the missing dlls that an xbox game executabl
 it does NOT include any game files or assets, it is just a collection of dlls that you can then use to get xbox games 
 starting on pc.
 
-State: Initialization crash (3)
+State: Initialization crash (4)
+
+Currently requires the official xgameruntime.dll from Microsoft 
+but working on making a replacement!
 
 
-Currently working:
+Currently working on:
 - xmem.dll
 - d3d12_xs.dll
 - chad.dll (lol)
@@ -16,6 +19,7 @@ Currently working:
 - GameInput.dll
 - AcpHal.dll
 - xg_xs.dll
+- xgameruntime.dll
 
 Planned:
 - A dynamic shader Re-compiler (check shader info)
