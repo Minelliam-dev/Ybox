@@ -1,4 +1,5 @@
 #include <windows.h>
+#include <cstdio>
 
 typedef struct XMEM_WORKING_SET_STATISTICS XMEM_WORKING_SET_STATISTICS;
 typedef XMEM_WORKING_SET_STATISTICS* PXMEM_WORKING_SET_STATISTICS;
@@ -6,68 +7,97 @@ typedef XMEM_WORKING_SET_STATISTICS* PXMEM_WORKING_SET_STATISTICS;
 extern "C" {
 
     __declspec(dllexport)
+    void OutPutString(const char* message)
+    {
+        OutputDebugStringA(message);
+        printf("[Xbox DLL] %s\n", message);
+    }
+    
+    __declspec(dllexport)
     PVOID XMemAlloc(SIZE_T Size, ULONGLONG Attributes)
     {
+        OutPutString("Called XMemAlloc (xmem.cpp)");
+        
         return HeapAlloc(GetProcessHeap(), 0, Size);
     }
 
     __declspec(dllexport)
     PVOID XMemAllocDefault(SIZE_T Size, ULONGLONG Attributes)
     {
+        OutPutString("Called XMemAllocDefault (xmem.cpp)");
+        
         return XMemAlloc(Size, Attributes);
     }
 
     __declspec(dllexport)
     PVOID XMemMapPhysicalPages(PVOID VirtualAddress, ULONG_PTR NumberOfPages, PULONG_PTR PageArray)
     {
+        OutPutString("Called XMemMapPhysicalPages (xmem.cpp)");
+        
         return nullptr;
     }
 
     __declspec(dllexport)
     void XMemFree(PVOID Address, ULONGLONG Attributes)
     {
+        OutPutString("Called XMemFree (xmem.cpp)");
+        
         if (Address) HeapFree(GetProcessHeap(), 0, Address);
     }
 
     __declspec(dllexport)
     void XMemFreeDefault(PVOID Address, ULONGLONG Attributes)
     {
+        OutPutString("Called XMemFreeDefault (xmem.cpp)");
+        
         XMemFree(Address, Attributes);
     }
 
     __declspec(dllexport)
     BOOL XMemFreePhysicalPages(ULONG_PTR NumberOfPages, PULONG_PTR PageArray)
     {
+        OutPutString("Called XMemFreePhysicalPages (xmem.cpp)");
+        
         return false;
     }
 
     __declspec(dllexport)
     BOOL XMemGetWorkingSetStatistics(_In_ DWORD WorkingSetFlags, PXMEM_WORKING_SET_STATISTICS Statistics)
     {
+        OutPutString("Called XMemGetWorkingSetStatistics (xmem.cpp)");
+        
         return false;
     }
 
     __declspec(dllexport)
     bool XMemIsToolsMemAvailable()
     {
+        OutPutString("Called XMemIsToolsMemAvailable (xmem.cpp)");
+        
         return false;
     }
 
     __declspec(dllexport)
     BOOL XMemMapPhysicalPagesScatter(PVOID *VirtualAddressArray, ULONG_PTR NumberOfPages, PULONG_PTR PageArray)
     {
+        OutPutString("Called XMemMapPhysicalPagesScatter (xmem.cpp)");
+        
         return false;
     }
 
     __declspec(dllexport)
     int XMemTransferMemory(int value)
     {
+        OutPutString("Called XMemTransferMemory (xmem.cpp)");
+        
         return value * 2;
     }
 
     __declspec(dllexport)
     PVOID WINAPI XMemVirtualAlloc(PVOID address, SIZE_T size, DWORD type, DWORD attributes, DWORD protect)
     {
+        OutPutString("Called XMemVirtualAlloc (xmem.cpp)");
+        
         return VirtualAlloc(address, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     }
 
