@@ -1,5 +1,6 @@
 #include "windows.h"
 #include <cstdio>
+#include <cstdint>
 
 static bool initialized = false;
 
@@ -37,6 +38,48 @@ extern "C" {
         
         initialized = true;
         return S_OK;
-    }  
+    }
+
+    __declspec(dllexport)
+    HRESULT QueryApiImpl(uint64_t param1, uint64_t param2, uint64_t param3) {
+        OutPutString("Called QueryApiImpl (xgameruntime.cpp)");
+        
+        return E_NOTIMPL;
+    };
+    
+    __declspec(dllexport)
+    HRESULT InitializeApiImpl(uint32_t api1, uint32_t api2) {
+        OutPutString("Called InitializeApiImpl (xgameruntime.cpp)");
+
+        return S_OK;
+    };
+    
+    __declspec(dllexport)
+    HRESULT InitializeApiImplEx(uint64_t api1, uint64_t api2, uint64_t flags) {
+        OutPutString("Called InitializeApiImplEx (xgameruntime.cpp)");
+
+        return S_OK;
+    };
+    
+    __declspec(dllexport)
+    HRESULT InitializeApiImplEx2(uint64_t api1, uint64_t api2, uint64_t flags, void* param4) {
+        OutPutString("Called InitializeApiImplEx2 (xgameruntime.cpp)");
+
+        return S_OK;
+    };
+    
+    __declspec(dllexport)
+    bool XErrorReport(HRESULT error, const char* message) {
+        OutPutString("Called XErrorReport (xgameruntime.cpp)");
+
+        return false;
+    };
+    
+    __declspec(dllexport)
+    bool UninitializeApiImpl() {
+        OutPutString("Called UninitializeApiImpl (xgameruntime.cpp)");
+
+        return false;
+    };
 
 }
