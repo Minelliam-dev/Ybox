@@ -22,21 +22,16 @@ class UnknownCustom {
     };
 };
 
-class Factory : public UnknownCustom {
-    public: virtual HRESULT empty1() {return S_OK;};
-    public: virtual HRESULT empty2() {return S_OK;};
-    public: virtual HRESULT empty3() {return S_OK;};
-    public: virtual HRESULT empty4() {return S_OK;};
-    public: virtual HRESULT empty5() {return S_OK;};
+class IDStorageFactoryX : public UnknownCustom {
+    public: virtual HRESULT empty1() {OutPutString("Called empty1 (XCRDAPI.cpp)"); return S_OK;};
+    public: virtual HRESULT empty2() {OutPutString("Called empty2 (XCRDAPI.cpp)"); return S_OK;};
+    public: virtual HRESULT empty3() {OutPutString("Called empty3 (XCRDAPI.cpp)"); return S_OK;};
+    public: virtual HRESULT empty4() {OutPutString("Called empty4 (XCRDAPI.cpp)"); return S_OK;};
+    public: virtual HRESULT empty5() {OutPutString("Called empty5 (XCRDAPI.cpp)"); return S_OK;};
 
-    public: virtual HRESULT Func(DWORD flags) {
-        OutPutString("Called Func (XCRDAPI.cpp)");
-        
-        char buffer[128];
-
-    sprintf_s(buffer, "Called DirectStorage factory method. Flags: 0x%X", flags);
-
-    OutPutString(buffer);
+    public: virtual HRESULT SetStagingBufferSize(DWORD sizeInBytes) {
+        OutPutString("Called SetStagingBufferSize (XCRDAPI.cpp)");
+        printf("SizeInBytes: %p\n", sizeInBytes);
 
         return S_OK;
     }
@@ -55,7 +50,7 @@ extern "C" {
     HRESULT DStorageGetFactory(REFIID riid, void **ppv) {
         OutPutString("Called DStorageGetFactory (XCRDAPI.cpp)");
 
-        *ppv = new Factory;
+        *ppv = new IDStorageFactoryX;
 
         return S_OK;
     };
