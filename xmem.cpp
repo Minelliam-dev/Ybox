@@ -1,5 +1,14 @@
 #include <windows.h>
 #include <cstdio>
+#include <unordered_map>
+#include <vector>
+#include <cstdint>
+#include <mutex>
+
+static std::unordered_map<ULONG_PTR, void*> PhysicalPages;
+static ULONG_PTR NextPageID = 1;
+static std::mutex PhysicalPagesMutex;
+
 
 typedef struct XMEM_WORKING_SET_STATISTICS XMEM_WORKING_SET_STATISTICS;
 typedef XMEM_WORKING_SET_STATISTICS* PXMEM_WORKING_SET_STATISTICS;
@@ -33,8 +42,55 @@ extern "C" {
     PVOID XMemMapPhysicalPages(PVOID VirtualAddress, ULONG_PTR NumberOfPages, PULONG_PTR PageArray)
     {
         OutPutString("Called XMemMapPhysicalPages (xmem.cpp)");
-        
-        return nullptr;
+
+        if (!MapUserPhysicalPages(VirtualAddress, NumberOfPages, PageArray))
+        {
+            OutPutString("MapUserPhysicalPages failed");
+            return nullptr;
+        }
+
+        return VirtualAddress;
+    }
+
+    __declspec(dllexport)
+    BOOL XMemAllocatePhysicalPages(ULONG_PTR Flags, PULONG_PTR NumberOfPages, PULONG_PTR PageArray)
+    {
+        OutPutString("Called XMemAllocatePhysicalPages (xmem.cpp)");
+
+        if (!NumberOfPages || !PageArray)
+            return FALSE;
+
+        const ULONG_PTR requested = *NumberOfPages;
+        printf("Flags: 0x%llX\n", (unsigned long long)Flags);
+        printf("Requested pages: %llu\n",
+            (unsigned long long)requested);
+
+        std::lock_guard<std::mutex> lock(PhysicalPagesMutex);
+
+        for (ULONG_PTR i = 0; i < requested; i++)
+        {
+            void* memory = VirtualAlloc(
+                nullptr,
+                4096,
+                MEM_RESERVE | MEM_COMMIT,
+                PAGE_READWRITE
+            );
+
+            if (!memory)
+            {
+                printf("[XMem] VirtualAlloc failed: %lu\n",
+                    GetLastError());
+
+                return FALSE;
+            }
+
+            ULONG_PTR id = NextPageID++;
+
+            PhysicalPages[id] = memory;
+            PageArray[i] = id;
+        }
+
+        return TRUE;
     }
 
     __declspec(dllexport)
