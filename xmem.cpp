@@ -108,6 +108,7 @@ extern "C" {
         else if (out == 0x20402000 || 0x20003000 || 0x20403000) {
             out = MEM_RESERVE;
         }
+        else printf("[XMem WARNING] Unknown protection: 0x%08lX\n", XboxType);
 
         return out;
     }
@@ -130,6 +131,7 @@ extern "C" {
         else if (out == 0x2004) {
              out = PAGE_READWRITE;
         }
+        else printf("[XMem WARNING] Unknown protection: 0x%08lX\n", XboxProtect);
 
         return out;
     }
