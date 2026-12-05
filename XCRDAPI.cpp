@@ -2,17 +2,19 @@
 #include <cstdio>
 
 class UnknownCustom {
+    private: int refCount = 0;
+    
     public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
-        OutPutString("Called AddRef (IGameInput)");
+        OutPutString("Called AddRef (xgameruntime.cpp)");
         return E_FAIL;
     };
     public: virtual ULONG AddRef() {
-        OutPutString("Called AddRef (IGameInput)");
-        return 0;
+        OutPutString("Called AddRef (xgameruntime.cpp)");
+        return ++refCount;
     };
     public: virtual ULONG Release() {
-        OutPutString("Called AddRef (IGameInput)");
-        return 0;
+        OutPutString("Called AddRef (xgameruntime.cpp)");
+        return --refCount;
     };
 
     public: void OutPutString(const char* message)

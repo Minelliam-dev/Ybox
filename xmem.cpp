@@ -158,10 +158,10 @@ extern "C" {
         else if (out == 0x20003000) {
             out = MEM_RESERVE | MEM_COMMIT;
         }
-        else if (out == 0x20403000) {
+        else if (out == 0x20403000 || out == 0x20401000) {
             out = MEM_RESERVE | MEM_COMMIT;
         }
-        else if (out == 0x20402000 || 0x20003000 || 0x20403000) {
+        else if (out == 0x20402000 || out == 0x20003000 || out == 0x20403000) {
             out = MEM_RESERVE;
         }
         else printf("[XMem WARNING] Unknown protection: 0x%08lX\n", XboxType);
@@ -181,7 +181,7 @@ extern "C" {
         else if (out == 0x22004) {
              out = PAGE_READWRITE;
         }
-        else if (out == 0x2404) {
+        else if (out == 0x2404 || out == 0x00042404) {
              out = PAGE_READWRITE | PAGE_WRITECOMBINE;
         }
         else if (out == 0x2004) {
