@@ -71,7 +71,7 @@ extern "C" {
         {
             void* memory = VirtualAlloc(
                 nullptr,
-                4096,
+                65536,
                 MEM_RESERVE | MEM_COMMIT,
                 PAGE_READWRITE
             );
@@ -114,7 +114,7 @@ extern "C" {
     {
         OutPutString("Called XMemFreePhysicalPages (xmem.cpp)");
         
-        return false;
+        return true;
     }
 
     __declspec(dllexport)

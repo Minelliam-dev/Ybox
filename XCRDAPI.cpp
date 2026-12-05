@@ -24,7 +24,13 @@ class UnknownCustom {
 
 class IDStorageFactoryX : public UnknownCustom {
     public: virtual HRESULT empty1() {OutPutString("Called empty1 (XCRDAPI.cpp)"); return S_OK;};
-    public: virtual HRESULT empty2() {OutPutString("Called empty2 (XCRDAPI.cpp)"); return S_OK;};
+    public: virtual HRESULT CreateStatusArray(UINT32 capacity, PCSTR name, REFIID riid, void **ppv) {
+        OutPutString("Called CreateStatusArray (XCRDAPI.cpp)"); 
+
+        //*ppv = nullptr;
+
+        return S_OK;
+    };
     public: virtual HRESULT empty3() {OutPutString("Called empty3 (XCRDAPI.cpp)"); return S_OK;};
     public: virtual HRESULT empty4() {OutPutString("Called empty4 (XCRDAPI.cpp)"); return S_OK;};
     public: virtual HRESULT empty5() {OutPutString("Called empty5 (XCRDAPI.cpp)"); return S_OK;};
