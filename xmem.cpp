@@ -198,8 +198,18 @@ extern "C" {
         type = GetWindowsTypeX(type);
 
         printf("Called XMemVirtualAlloc (xmem.cpp) Allocation size: 0x%X\n", size);
+
+        PVOID result = VirtualAlloc(address, size, type, GetWindowsProtectX(protect));
+
+        printf(
+            "[XMem] VirtualAlloc: size=%llX, type=%08X, protection=%08X, result=%p\n",
+            (unsigned long long)size,
+            type,
+            protect,
+            result
+        );
         
-        return VirtualAlloc(address, size, type, GetWindowsProtectX(protect));
+        return result;
     }
 
 }
