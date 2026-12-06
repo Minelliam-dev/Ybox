@@ -6,10 +6,6 @@ starting on pc.
 
 State: Window opens (FINALLY)
 
-Currently requires the official xgameruntime.dll from Microsoft 
-but working on making a replacement!
-
-
 Currently working on:
 - xmem.dll
 - d3d12_xs.dll
