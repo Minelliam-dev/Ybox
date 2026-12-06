@@ -6,18 +6,14 @@
 
 class ID3D12XboxDevice : public ID3D12Device {
     private: ID3D12Device* realDevice;
+    
+    public: int refCount = 1;
 
-    public:
     ID3D12XboxDevice(ID3D12Device* device)
-        : realDevice(device)
     {
+        realDevice = device;
         realDevice->AddRef();
-        OutPutString("Xbox device wrapper created");
-    }
-
-    ~ID3D12XboxDevice()
-    {
-        realDevice->Release();
+        refCount = 1;
     }
     
     public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
@@ -26,11 +22,11 @@ class ID3D12XboxDevice : public ID3D12Device {
     };
     public: virtual ULONG AddRef() {
         OutPutString("Called AddRef (xgameruntime.cpp)");
-        return 0;
+        return ++refCount;
     };
     public: virtual ULONG Release() {
         OutPutString("Called AddRef (xgameruntime.cpp)");
-        return 0;
+        return --refCount;
     };
     
     public: void OutPutString(const char* message)
@@ -103,7 +99,11 @@ extern "C" {
     {
         OutPutString("Called D3D12XboxCreateDevice (d3d12_xs.cpp)");
 
-        HRESULT r = D3D12CreateDevice(adapter, D3D_FEATURE_LEVEL_12_0, uuid, ptr);
+        HRESULT r = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0, __uuidof(ID3D12Device), ptr);
+
+
+
+        printf("Success: %p\n", r);
 
         return S_OK;
     }

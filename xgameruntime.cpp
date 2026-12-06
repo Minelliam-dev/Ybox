@@ -7,17 +7,26 @@ static bool initialized = false;
 class XGameRuntimeOptions {};
 
 class UnknownCustom {
+    private: int refCount = 1;
+    
     public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
         OutPutString("Called AddRef (xgameruntime.cpp)");
-        return E_FAIL;
+
+        //*ppv = nullptr;
+
+        return S_OK;
     };
     public: virtual ULONG AddRef() {
         OutPutString("Called AddRef (xgameruntime.cpp)");
-        return 0;
+        return ++refCount;
     };
     public: virtual ULONG Release() {
-        OutPutString("Called AddRef (xgameruntime.cpp)");
-        return 0;
+        OutPutString("Called Release (xgameruntime.cpp)");
+        
+        refCount -= 1;
+        if (refCount == 0) delete this;
+        
+        return refCount;
     };
 
     public: void OutPutString(const char* message)
@@ -93,6 +102,80 @@ class Empty : public UnknownCustom {
     public: virtual HRESULT empty37() {printf("Called empty37 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty38() {printf("Called empty38 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty39() {printf("Called empty39 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    
+    public: virtual HRESULT empty40() {printf("Called empty40 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty41() {printf("Called empty41 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty42() {printf("Called empty42 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty43() {printf("Called empty43 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty44() {printf("Called empty44 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty45() {printf("Called empty45 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty46() {printf("Called empty46 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty47() {printf("Called empty47 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty48() {printf("Called empty48 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty49() {printf("Called empty49 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty50() {printf("Called empty50 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty51() {printf("Called empty51 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty52() {printf("Called empty52 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty53() {printf("Called empty53 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty54() {printf("Called empty54 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty55() {printf("Called empty55 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty56() {printf("Called empty56 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty57() {printf("Called empty57 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty58() {printf("Called empty58 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty59() {printf("Called empty59 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty60() {printf("Called empty60 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty61() {printf("Called empty61 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty62() {printf("Called empty62 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty63() {printf("Called empty63 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty64() {printf("Called empty64 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty65() {printf("Called empty65 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty66() {printf("Called empty66 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty67() {printf("Called empty67 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty68() {printf("Called empty68 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty69() {printf("Called empty69 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty70() {printf("Called empty70 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty71() {printf("Called empty71 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty72() {printf("Called empty72 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty73() {printf("Called empty73 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty74() {printf("Called empty74 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty75() {printf("Called empty75 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty76() {printf("Called empty76 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty77() {printf("Called empty77 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty78() {printf("Called empty78 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty79() {printf("Called empty79 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty80() {printf("Called empty80 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty81() {printf("Called empty81 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty82() {printf("Called empty82 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty83() {printf("Called empty83 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty84() {printf("Called empty84 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty85() {printf("Called empty85 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty86() {printf("Called empty86 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty87() {printf("Called empty87 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty88() {printf("Called empty88 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty89() {printf("Called empty89 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty90() {printf("Called empty90 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty91() {printf("Called empty91 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty92() {printf("Called empty92 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty93() {printf("Called empty93 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty94() {printf("Called empty94 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty95() {printf("Called empty95 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty96() {printf("Called empty96 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty97() {printf("Called empty97 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty98() {printf("Called empty98 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty99() {printf("Called empty99 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty100() {printf("Called empty100 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty101() {printf("Called empty101 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty102() {printf("Called empty102 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty103() {printf("Called empty103 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty104() {printf("Called empty104 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty105() {printf("Called empty105 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty106() {printf("Called empty106 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty107() {printf("Called empty107 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty108() {printf("Called empty108 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty109() {printf("Called empty109 (xgameruntime.cpp)\n"); PrintType(); return S_OK;};
 };
 
 extern "C" {

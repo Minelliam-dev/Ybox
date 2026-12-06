@@ -2,19 +2,26 @@
 #include <cstdio>
 
 class UnknownCustom {
-    private: int refCount = 0;
+    private: int refCount = 1;
     
     public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
-        OutPutString("Called AddRef (xgameruntime.cpp)");
+        OutPutString("Called AddRef (XCRDAPI.cpp)");
+
+        *ppv = nullptr;
+
         return E_FAIL;
     };
     public: virtual ULONG AddRef() {
-        OutPutString("Called AddRef (xgameruntime.cpp)");
+        OutPutString("Called AddRef (XCRDAPI.cpp)");
         return ++refCount;
     };
     public: virtual ULONG Release() {
-        OutPutString("Called AddRef (xgameruntime.cpp)");
-        return --refCount;
+        OutPutString("Called Release (XCRDAPI.cpp)");
+        
+        refCount -= 1;
+        if (refCount == 0) delete this;
+        
+        return refCount;
     };
 
     public: void OutPutString(const char* message)
@@ -24,13 +31,32 @@ class UnknownCustom {
     };
 };
 
+class IDStorageStatusArrayX : public UnknownCustom {
+    public: virtual HRESULT GetHResult(UINT32 index) {
+        OutPutString("Called GetHResult (XCRDAPI.cpp)");
+
+        return E_PENDING;
+    }
+    
+    public: virtual bool IsComplete(UINT32 index) {
+        OutPutString("Called IsComplete (XCRDAPI.cpp)");
+        
+        return true;
+    }
+};
+
 class IDStorageFactoryX : public UnknownCustom {
     public: virtual HRESULT empty1() {OutPutString("Called empty1 (XCRDAPI.cpp)"); return S_OK;};
-    public: virtual HRESULT CreateStatusArray(UINT32 capacity, PCSTR name, REFIID riid, void **ppv) {
+    public: virtual HRESULT CreateStatusArray(void* arg1, const char* arg2, void** arg3) {
         OutPutString("Called CreateStatusArray (XCRDAPI.cpp)"); 
 
-        //*ppv = nullptr;
+        //*arg3 = new IDStorageStatusArrayX();
 
+        printf("Return address: %p\n", __builtin_return_address(0));
+
+        auto array = new IDStorageStatusArrayX();
+        *arg3 = array;
+        
         return S_OK;
     };
     public: virtual HRESULT empty3() {OutPutString("Called empty3 (XCRDAPI.cpp)"); return S_OK;};

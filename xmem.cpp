@@ -152,7 +152,7 @@ extern "C" {
     DWORD GetWindowsTypeX(DWORD XboxType) {
         DWORD out = XboxType;
         
-        if (out == 0x20402000) {
+        if (out == 0x20402000 || out == 0x00002000 || out == 0x00003000) {
             out = MEM_RESERVE;
         }
         else if (out == 0x20003000) {
@@ -160,9 +160,6 @@ extern "C" {
         }
         else if (out == 0x20403000 || out == 0x20401000) {
             out = MEM_RESERVE | MEM_COMMIT;
-        }
-        else if (out == 0x20402000 || out == 0x20003000 || out == 0x20403000) {
-            out = MEM_RESERVE;
         }
         else printf("[XMem WARNING] Unknown protection: 0x%08lX\n", XboxType);
 
@@ -197,8 +194,7 @@ extern "C" {
     {
         type = GetWindowsTypeX(type);
 
-        printf("Called XMemVirtualAlloc (xmem.cpp) Allocation size: 0x%X\n", size);
-
+        printf("Called XMemVirtualAlloc (xmem.cpp) Allocation size: 0x%llX\n", (unsigned long long)size);
         PVOID result = VirtualAlloc(address, size, type, GetWindowsProtectX(protect));
 
         printf(
