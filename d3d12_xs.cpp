@@ -3,21 +3,27 @@
 #include <dxgi1_6.h>
 #include <wrl.h>
 #include <cstdio>
+#include <new>
 
 class ID3D12XboxDevice : public ID3D12Device {
     private: ID3D12Device* realDevice;
     
     public: int refCount = 1;
 
-    ID3D12XboxDevice(ID3D12Device* device)
+    ID3D12XboxDevice(ID3D12Device* device) : realDevice(device), refCount(1)
     {
-        realDevice = device;
+        //auto* wrapper = new (std::nothrow) ID3D12XboxDevice(realDevice);
         realDevice->AddRef();
         refCount = 1;
     }
+
+    ~ID3D12XboxDevice()
+    {
+        realDevice->Release();
+    }
     
     public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
-        OutPutString("Called AddRef (xgameruntime.cpp)");
+        OutPutString("Called QueryInterface (d3d12_xs.cpp)");
         return E_FAIL;
     };
     public: virtual ULONG AddRef() {
@@ -77,12 +83,42 @@ class ID3D12XboxDevice : public ID3D12Device {
         return realDevice->CreateCommittedResource(pHeapProperties, HeapFlags, pDesc, InitialResourceState, pOptimizedClearValue, riidResource, ppvResource);
     };
 
-    //public: HRESULT CreateRootSignatureDeserializer(LPCVOID pSrcData, SIZE_T SrcDataSizeInBytes, REFIID pRootSignatureDeserializerInterface, void **ppRootSignatureDeserializer) override {
-    //    OutPutString("Called CreateRootSignatureDeserializer (d3d12_xs.cpp)");
-//
-    //    return realDevice->CreateRootSignatureDeserializer(pSrcData, SrcDataSizeInBytes, pRootSignatureDeserializerInterface, ppRootSignatureDeserializer);
-    //};
-
+    public:
+    virtual LUID* GetAdapterLuid(LUID* ) override {OutPutString("Called GetAdapterLuid (d3d12_xs.cpp)");};
+    virtual void GetResourceTiling(ID3D12Resource*, UINT*, D3D12_PACKED_MIP_INFO*, D3D12_TILE_SHAPE*, UINT*, UINT, D3D12_SUBRESOURCE_TILING* ) override {OutPutString("Called GetResourceTiling (d3d12_xs.cpp)"); return;};
+    virtual HRESULT CreateCommandSignature(const D3D12_COMMAND_SIGNATURE_DESC*, ID3D12RootSignature*, const IID&, void** ) override {OutPutString("Called CreateCommandSignature (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT SetStablePowerState(WINBOOL ) override {OutPutString("Called SetStablePowerState (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT CreateQueryHeap(const D3D12_QUERY_HEAP_DESC*, const IID&, void** ) override {OutPutString("Called CreateQueryHeap (d3d12_xs.cpp)"); return S_OK;};
+    virtual void GetCopyableFootprints(const D3D12_RESOURCE_DESC*, UINT, UINT, UINT64, D3D12_PLACED_SUBRESOURCE_FOOTPRINT*, UINT*, UINT64*, UINT64* ) override {OutPutString("Called GetCopyableFootprints (d3d12_xs.cpp)"); return;};
+    virtual HRESULT GetDeviceRemovedReason( ) override {OutPutString("Called GetDeviceRemovedReason (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT CreateFence(UINT64, D3D12_FENCE_FLAGS, const IID&, void** ) override {OutPutString("Called CreateFence (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT Evict(UINT, ID3D12Pageable* const* ) override {OutPutString("Called Evict (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT MakeResident(UINT, ID3D12Pageable* const* ) override {OutPutString("Called MakeResident (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT OpenSharedHandleByName(const WCHAR*, DWORD, void** ) override {OutPutString("Called OpenSharedHandleByName (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT OpenSharedHandle(HANDLE, const IID&, void** ) override {OutPutString("Called OpenSharedHandle (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT CreateSharedHandle(ID3D12DeviceChild*, const SECURITY_ATTRIBUTES*, DWORD, const WCHAR*, void** ) override {OutPutString("Called CreateSharedHandle (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT CreateReservedResource(const D3D12_RESOURCE_DESC*, D3D12_RESOURCE_STATES, const D3D12_CLEAR_VALUE*, const IID&, void** ) override {OutPutString("Called CreateReservedResource (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT CreatePlacedResource(ID3D12Heap*, UINT64, const D3D12_RESOURCE_DESC*, D3D12_RESOURCE_STATES, const D3D12_CLEAR_VALUE*, const IID&, void** ) override {OutPutString("Called CreatePlacedResource (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT CreateHeap(const D3D12_HEAP_DESC*, const IID&, void** ) override {OutPutString("Called CreateHeap (d3d12_xs.cpp)"); return S_OK;};
+    virtual D3D12_HEAP_PROPERTIES* GetCustomHeapProperties(D3D12_HEAP_PROPERTIES*, UINT, D3D12_HEAP_TYPE ) override {OutPutString("Called GetCustomHeapProperties (d3d12_xs.cpp)");};
+    virtual D3D12_RESOURCE_ALLOCATION_INFO* GetResourceAllocationInfo(D3D12_RESOURCE_ALLOCATION_INFO*, UINT, UINT, const D3D12_RESOURCE_DESC* ) override {OutPutString("Called GetResourceAllocationInfo (d3d12_xs.cpp)");};
+    virtual void CopyDescriptorsSimple(UINT, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_DESCRIPTOR_HEAP_TYPE ) override {OutPutString("Called CopyDescriptorsSimple (d3d12_xs.cpp)");};
+    virtual void CopyDescriptors(UINT, const D3D12_CPU_DESCRIPTOR_HANDLE*, const UINT*, UINT, const D3D12_CPU_DESCRIPTOR_HANDLE*, const UINT*, D3D12_DESCRIPTOR_HEAP_TYPE ) override {OutPutString("Called CopyDescriptors (d3d12_xs.cpp)");};
+    virtual void CreateSampler(const D3D12_SAMPLER_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateSampler (d3d12_xs.cpp)");};
+    virtual void CreateDepthStencilView(ID3D12Resource*, const D3D12_DEPTH_STENCIL_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateDepthStencilView (d3d12_xs.cpp)");};
+    virtual void CreateRenderTargetView(ID3D12Resource*, const D3D12_RENDER_TARGET_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateRenderTargetView (d3d12_xs.cpp)");};
+    virtual void CreateUnorderedAccessView(ID3D12Resource*, ID3D12Resource*, const D3D12_UNORDERED_ACCESS_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateUnorderedAccessView (d3d12_xs.cpp)");};
+    virtual void CreateShaderResourceView(ID3D12Resource*, const D3D12_SHADER_RESOURCE_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateShaderResourceView (d3d12_xs.cpp)");};
+    virtual void CreateConstantBufferView(const D3D12_CONSTANT_BUFFER_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateConstantBufferView (d3d12_xs.cpp)");};
+    virtual HRESULT CreateRootSignature(UINT, const void*, SIZE_T, const IID&, void** ) override {OutPutString("Called CreateRootSignature (d3d12_xs.cpp)"); return S_OK;};
+    virtual UINT GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE ) override {OutPutString("Called GetDescriptorHandleIncrementSize (d3d12_xs.cpp)"); return 0;};
+    virtual HRESULT CheckFeatureSupport(D3D12_FEATURE, void*, UINT ) override {OutPutString("Called CheckFeatureSupport (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT CreateCommandList(UINT, D3D12_COMMAND_LIST_TYPE, ID3D12CommandAllocator*, ID3D12PipelineState*, const IID&, void** ) override {OutPutString("Called CreateCommandList (d3d12_xs.cpp)"); return S_OK;};
+    virtual UINT GetNodeCount( ) override {OutPutString("Called GetNodeCount (d3d12_xs.cpp)"); return 0;};
+    virtual HRESULT SetName(const WCHAR* ) override {OutPutString("Called SetName (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT SetPrivateDataInterface(const GUID&, const IUnknown* ) override {OutPutString("Called SetPrivateDataInterface (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT SetPrivateData(const GUID&, UINT, const void* ) override {OutPutString("Called SetPrivateData (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT GetPrivateData(const GUID&, UINT*, void* ) override {OutPutString("Called GetPrivateData (d3d12_xs.cpp)"); return S_OK;};
 };
 
 extern "C" {
@@ -99,10 +135,13 @@ extern "C" {
     {
         OutPutString("Called D3D12XboxCreateDevice (d3d12_xs.cpp)");
 
-        HRESULT r = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0, __uuidof(ID3D12Device), ptr);
+        ID3D12Device* pointer = nullptr;
+        HRESULT r = D3D12CreateDevice(nullptr, D3D_FEATURE_LEVEL_11_0, __uuidof(ID3D12Device), reinterpret_cast<void**>(&pointer));
 
+        *ptr = new ID3D12XboxDevice(pointer);
 
-
+        printf("uuid: %p\n", uuid);
+        printf("Feature Level: %p\n", featureLevel);
         printf("Success: %p\n", r);
 
         return S_OK;
