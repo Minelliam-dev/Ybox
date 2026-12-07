@@ -5,6 +5,160 @@
 #include <cstdio>
 #include <new>
 
+
+class UnknownCustom {
+    private: int refCount = 1;
+    
+    public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
+        OutPutString("Called AddRef (d3d12_xs.cpp)");
+
+        //*ppv = nullptr;
+
+        return S_OK;
+    };
+    public: virtual ULONG AddRef() {
+        OutPutString("Called AddRef (d3d12_xs.cpp)");
+        return ++refCount;
+    };
+    public: virtual ULONG Release() {
+        OutPutString("Called Release (d3d12_xs.cpp)");
+        
+        refCount -= 1;
+        if (refCount == 0) delete this;
+        
+        return refCount;
+    };
+
+    public: void OutPutString(const char* message)
+    {
+        OutputDebugStringA(message);
+        printf("[Xbox DLL] %s\n", message);
+    };
+};
+
+class Empty : public UnknownCustom {
+
+    void PrintType() {};
+
+    public: virtual HRESULT empty() {printf("Called empty (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty1() {printf("Called empty1 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty2() {printf("Called empty2 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty3() {printf("Called empty3 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty4() {printf("Called empty4 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty5() {printf("Called empty5 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty6() {printf("Called empty6 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty7() {printf("Called empty7 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty8() {printf("Called empty8 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty9() {printf("Called empty9 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty10() {printf("Called empty10 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty11() {printf("Called empty11 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty12() {printf("Called empty12 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty13() {printf("Called empty13 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty14() {printf("Called empty14 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty15() {printf("Called empty15 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty16() {printf("Called empty16 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty17() {printf("Called empty17 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty18() {printf("Called empty18 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty19() {printf("Called empty19 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty20() {printf("Called empty20 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty21() {printf("Called empty21 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty22() {printf("Called empty22 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty23() {printf("Called empty23 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty24() {printf("Called empty24 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty25() {printf("Called empty25 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty26() {printf("Called empty26 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty27() {printf("Called empty27 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty28() {printf("Called empty28 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty29() {printf("Called empty29 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty30() {printf("Called empty30 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty31() {printf("Called empty31 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty32() {printf("Called empty32 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty33() {printf("Called empty33 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty34() {printf("Called empty34 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty35() {printf("Called empty35 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty36() {printf("Called empty36 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty37() {printf("Called empty37 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty38() {printf("Called empty38 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty39() {printf("Called empty39 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    
+    public: virtual HRESULT empty40() {printf("Called empty40 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty41() {printf("Called empty41 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty42() {printf("Called empty42 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty43() {printf("Called empty43 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty44() {printf("Called empty44 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty45() {printf("Called empty45 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty46() {printf("Called empty46 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty47() {printf("Called empty47 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty48() {printf("Called empty48 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty49() {printf("Called empty49 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty50() {printf("Called empty50 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty51() {printf("Called empty51 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty52() {printf("Called empty52 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty53() {printf("Called empty53 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty54() {printf("Called empty54 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty55() {printf("Called empty55 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty56() {printf("Called empty56 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty57() {printf("Called empty57 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty58() {printf("Called empty58 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty59() {printf("Called empty59 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty60() {printf("Called empty60 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty61() {printf("Called empty61 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty62() {printf("Called empty62 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty63() {printf("Called empty63 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty64() {printf("Called empty64 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty65() {printf("Called empty65 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty66() {printf("Called empty66 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty67() {printf("Called empty67 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty68() {printf("Called empty68 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty69() {printf("Called empty69 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty70() {printf("Called empty70 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty71() {printf("Called empty71 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty72() {printf("Called empty72 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty73() {printf("Called empty73 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty74() {printf("Called empty74 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty75() {printf("Called empty75 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty76() {printf("Called empty76 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty77() {printf("Called empty77 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty78() {printf("Called empty78 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty79() {printf("Called empty79 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty80() {printf("Called empty80 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty81() {printf("Called empty81 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty82() {printf("Called empty82 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty83() {printf("Called empty83 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty84() {printf("Called empty84 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty85() {printf("Called empty85 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty86() {printf("Called empty86 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty87() {printf("Called empty87 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty88() {printf("Called empty88 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty89() {printf("Called empty89 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty90() {printf("Called empty90 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty91() {printf("Called empty91 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty92() {printf("Called empty92 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty93() {printf("Called empty93 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty94() {printf("Called empty94 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty95() {printf("Called empty95 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty96() {printf("Called empty96 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty97() {printf("Called empty97 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty98() {printf("Called empty98 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty99() {printf("Called empty99 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty100() {printf("Called empty100 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty101() {printf("Called empty101 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty102() {printf("Called empty102 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty103() {printf("Called empty103 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty104() {printf("Called empty104 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty105() {printf("Called empty105 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty106() {printf("Called empty106 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty107() {printf("Called empty107 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty108() {printf("Called empty108 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty109() {printf("Called empty109 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+};
+
+
+
 class ID3D12XboxDevice : public ID3D12Device {
     private: ID3D12Device* realDevice;
     
@@ -24,14 +178,18 @@ class ID3D12XboxDevice : public ID3D12Device {
     
     public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
         OutPutString("Called QueryInterface (d3d12_xs.cpp)");
-        return E_FAIL;
+        
+        *ppv = new Empty();
+        
+        return S_OK;
     };
     public: virtual ULONG AddRef() {
-        OutPutString("Called AddRef (xgameruntime.cpp)");
+        OutPutString("Called AddRef (d3d12_xs.cpp)");
         return ++refCount;
     };
     public: virtual ULONG Release() {
-        OutPutString("Called AddRef (xgameruntime.cpp)");
+        OutPutString("Called Release (d3d12_xs.cpp)");
+        if (refCount - 1 == 0) {delete this; return 0;}
         return --refCount;
     };
     
@@ -84,14 +242,14 @@ class ID3D12XboxDevice : public ID3D12Device {
     };
 
     public:
-    virtual LUID* GetAdapterLuid(LUID* ) override {OutPutString("Called GetAdapterLuid (d3d12_xs.cpp)");};
+    virtual LUID* GetAdapterLuid(LUID* result) override {OutPutString("Called GetAdapterLuid (d3d12_xs.cpp)"); *result = realDevice->GetAdapterLuid(); return result;};
     virtual void GetResourceTiling(ID3D12Resource*, UINT*, D3D12_PACKED_MIP_INFO*, D3D12_TILE_SHAPE*, UINT*, UINT, D3D12_SUBRESOURCE_TILING* ) override {OutPutString("Called GetResourceTiling (d3d12_xs.cpp)"); return;};
     virtual HRESULT CreateCommandSignature(const D3D12_COMMAND_SIGNATURE_DESC*, ID3D12RootSignature*, const IID&, void** ) override {OutPutString("Called CreateCommandSignature (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT SetStablePowerState(WINBOOL ) override {OutPutString("Called SetStablePowerState (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT CreateQueryHeap(const D3D12_QUERY_HEAP_DESC*, const IID&, void** ) override {OutPutString("Called CreateQueryHeap (d3d12_xs.cpp)"); return S_OK;};
     virtual void GetCopyableFootprints(const D3D12_RESOURCE_DESC*, UINT, UINT, UINT64, D3D12_PLACED_SUBRESOURCE_FOOTPRINT*, UINT*, UINT64*, UINT64* ) override {OutPutString("Called GetCopyableFootprints (d3d12_xs.cpp)"); return;};
     virtual HRESULT GetDeviceRemovedReason( ) override {OutPutString("Called GetDeviceRemovedReason (d3d12_xs.cpp)"); return S_OK;};
-    virtual HRESULT CreateFence(UINT64, D3D12_FENCE_FLAGS, const IID&, void** ) override {OutPutString("Called CreateFence (d3d12_xs.cpp)"); return S_OK;};
+    HRESULT CreateFence(UINT64 initialValue, D3D12_FENCE_FLAGS flags, const IID& riid, void** ppFence) override {OutPutString("Called CreateFence (d3d12_xs.cpp)"); return realDevice->CreateFence(initialValue, flags, riid, ppFence);}
     virtual HRESULT Evict(UINT, ID3D12Pageable* const* ) override {OutPutString("Called Evict (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT MakeResident(UINT, ID3D12Pageable* const* ) override {OutPutString("Called MakeResident (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT OpenSharedHandleByName(const WCHAR*, DWORD, void** ) override {OutPutString("Called OpenSharedHandleByName (d3d12_xs.cpp)"); return S_OK;};
@@ -100,8 +258,24 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT CreateReservedResource(const D3D12_RESOURCE_DESC*, D3D12_RESOURCE_STATES, const D3D12_CLEAR_VALUE*, const IID&, void** ) override {OutPutString("Called CreateReservedResource (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT CreatePlacedResource(ID3D12Heap*, UINT64, const D3D12_RESOURCE_DESC*, D3D12_RESOURCE_STATES, const D3D12_CLEAR_VALUE*, const IID&, void** ) override {OutPutString("Called CreatePlacedResource (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT CreateHeap(const D3D12_HEAP_DESC*, const IID&, void** ) override {OutPutString("Called CreateHeap (d3d12_xs.cpp)"); return S_OK;};
-    virtual D3D12_HEAP_PROPERTIES* GetCustomHeapProperties(D3D12_HEAP_PROPERTIES*, UINT, D3D12_HEAP_TYPE ) override {OutPutString("Called GetCustomHeapProperties (d3d12_xs.cpp)");};
-    virtual D3D12_RESOURCE_ALLOCATION_INFO* GetResourceAllocationInfo(D3D12_RESOURCE_ALLOCATION_INFO*, UINT, UINT, const D3D12_RESOURCE_DESC* ) override {OutPutString("Called GetResourceAllocationInfo (d3d12_xs.cpp)");};
+    virtual D3D12_HEAP_PROPERTIES* GetCustomHeapProperties(D3D12_HEAP_PROPERTIES* idk, UINT nodeMask, D3D12_HEAP_TYPE heapType) override {
+        OutPutString("Called GetCustomHeapProperties (d3d12_xs.cpp)"); 
+        
+        return nullptr;
+
+        //idk = nullptr;
+        *idk = realDevice->GetCustomHeapProperties(nodeMask, heapType);
+
+        return idk;
+    };
+    virtual D3D12_RESOURCE_ALLOCATION_INFO* GetResourceAllocationInfo(D3D12_RESOURCE_ALLOCATION_INFO* result, UINT visibleMask, UINT numResourceDescs, const D3D12_RESOURCE_DESC* descs) override
+    {
+        OutPutString("Called GetResourceAllocationInfo (d3d12_xs.cpp)");
+
+        *result = realDevice->GetResourceAllocationInfo(visibleMask, numResourceDescs, descs);
+
+        return result;
+    }
     virtual void CopyDescriptorsSimple(UINT, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_DESCRIPTOR_HEAP_TYPE ) override {OutPutString("Called CopyDescriptorsSimple (d3d12_xs.cpp)");};
     virtual void CopyDescriptors(UINT, const D3D12_CPU_DESCRIPTOR_HANDLE*, const UINT*, UINT, const D3D12_CPU_DESCRIPTOR_HANDLE*, const UINT*, D3D12_DESCRIPTOR_HEAP_TYPE ) override {OutPutString("Called CopyDescriptors (d3d12_xs.cpp)");};
     virtual void CreateSampler(const D3D12_SAMPLER_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateSampler (d3d12_xs.cpp)");};
@@ -119,6 +293,69 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT SetPrivateDataInterface(const GUID&, const IUnknown* ) override {OutPutString("Called SetPrivateDataInterface (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT SetPrivateData(const GUID&, UINT, const void* ) override {OutPutString("Called SetPrivateData (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT GetPrivateData(const GUID&, UINT*, void* ) override {OutPutString("Called GetPrivateData (d3d12_xs.cpp)"); return S_OK;};
+
+    virtual HRESULT d3d12_EMPTY1() {OutPutString("Called d3d12_EMPTY1"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY2() {OutPutString("Called d3d12_EMPTY2"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY3() {OutPutString("Called d3d12_EMPTY3"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY4() {OutPutString("Called d3d12_EMPTY4"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY5() {OutPutString("Called d3d12_EMPTY5"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY6() {OutPutString("Called d3d12_EMPTY6"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY7() {OutPutString("Called d3d12_EMPTY7"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY8() {OutPutString("Called d3d12_EMPTY8"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY9() {OutPutString("Called d3d12_EMPTY9"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY10() {OutPutString("Called d3d12_EMPTY10"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY11() {OutPutString("Called d3d12_EMPTY11"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY12() {OutPutString("Called d3d12_EMPTY12"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY13() {OutPutString("Called d3d12_EMPTY13"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY14() {OutPutString("Called d3d12_EMPTY14"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY15() {OutPutString("Called d3d12_EMPTY15"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY16() {OutPutString("Called d3d12_EMPTY16"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY17() {OutPutString("Called d3d12_EMPTY17"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY18() {OutPutString("Called d3d12_EMPTY18"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY19() {OutPutString("Called d3d12_EMPTY19"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY20() {OutPutString("Called d3d12_EMPTY20"); return S_OK;};
+
+    virtual HRESULT d3d12_EMPTY31() {OutPutString("Called d3d12_EMPTY31"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY32() {OutPutString("Called d3d12_EMPTY32"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY33() {OutPutString("Called d3d12_EMPTY33"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY34() {OutPutString("Called d3d12_EMPTY34"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY35() {OutPutString("Called d3d12_EMPTY35"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY36() {OutPutString("Called d3d12_EMPTY36"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY37() {OutPutString("Called d3d12_EMPTY37"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY38() {OutPutString("Called d3d12_EMPTY38"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY39() {OutPutString("Called d3d12_EMPTY39"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY40() {OutPutString("Called d3d12_EMPTY40"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY41() {OutPutString("Called d3d12_EMPTY41"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY42() {OutPutString("Called d3d12_EMPTY42"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY43() {OutPutString("Called d3d12_EMPTY43"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY44() {OutPutString("Called d3d12_EMPTY44"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY45() {OutPutString("Called d3d12_EMPTY45"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY46() {OutPutString("Called d3d12_EMPTY46"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY47() {OutPutString("Called d3d12_EMPTY47"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY48() {OutPutString("Called d3d12_EMPTY48"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY49() {OutPutString("Called d3d12_EMPTY49"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY50() {OutPutString("Called d3d12_EMPTY50"); return S_OK;};
+
+    virtual HRESULT d3d12_EMPTY61() {OutPutString("Called d3d12_EMPTY61"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY62() {OutPutString("Called d3d12_EMPTY62"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY63() {OutPutString("Called d3d12_EMPTY63"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY64() {OutPutString("Called d3d12_EMPTY64"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY65() {OutPutString("Called d3d12_EMPTY65"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY66() {OutPutString("Called d3d12_EMPTY66"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY67() {OutPutString("Called d3d12_EMPTY67"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY68() {OutPutString("Called d3d12_EMPTY68"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY69() {OutPutString("Called d3d12_EMPTY69"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY70() {OutPutString("Called d3d12_EMPTY70"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY71() {OutPutString("Called d3d12_EMPTY71"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY72() {OutPutString("Called d3d12_EMPTY72"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY73() {OutPutString("Called d3d12_EMPTY73"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY74() {OutPutString("Called d3d12_EMPTY74"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY75() {OutPutString("Called d3d12_EMPTY75"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY76() {OutPutString("Called d3d12_EMPTY76"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY77() {OutPutString("Called d3d12_EMPTY77"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY78() {OutPutString("Called d3d12_EMPTY78"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY79() {OutPutString("Called d3d12_EMPTY79"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY80() {OutPutString("Called d3d12_EMPTY80"); return S_OK;};
 };
 
 extern "C" {
