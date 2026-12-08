@@ -180,6 +180,15 @@ class ID3D12XboxDevice : public ID3D12Device {
         OutPutString("Called QueryInterface (d3d12_xs.cpp)");
         
         *ppv = new Empty();
+
+        if (IsEqualIID(riid, __uuidof(IUnknown)) ||
+        IsEqualIID(riid, __uuidof(ID3D12Object)) ||
+        IsEqualIID(riid, __uuidof(ID3D12Device)))
+    {
+        *ppv = static_cast<ID3D12Device*>(this);
+        AddRef();
+        return S_OK;
+    }
         
         return S_OK;
     };
@@ -260,11 +269,8 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT CreateHeap(const D3D12_HEAP_DESC*, const IID&, void** ) override {OutPutString("Called CreateHeap (d3d12_xs.cpp)"); return S_OK;};
     virtual D3D12_HEAP_PROPERTIES* GetCustomHeapProperties(D3D12_HEAP_PROPERTIES* idk, UINT nodeMask, D3D12_HEAP_TYPE heapType) override {
         OutPutString("Called GetCustomHeapProperties (d3d12_xs.cpp)"); 
-        
-        return nullptr;
 
-        //idk = nullptr;
-        *idk = realDevice->GetCustomHeapProperties(nodeMask, heapType);
+        //*idk = realDevice->GetCustomHeapProperties(nodeMask, D3D12_HEAP_TYPE_DEFAULT);
 
         return idk;
     };
@@ -294,11 +300,21 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT SetPrivateData(const GUID&, UINT, const void* ) override {OutPutString("Called SetPrivateData (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT GetPrivateData(const GUID&, UINT*, void* ) override {OutPutString("Called GetPrivateData (d3d12_xs.cpp)"); return S_OK;};
 
+    public:
+
     virtual HRESULT d3d12_EMPTY1() {OutPutString("Called d3d12_EMPTY1"); return S_OK;};
     virtual HRESULT d3d12_EMPTY2() {OutPutString("Called d3d12_EMPTY2"); return S_OK;};
     virtual HRESULT d3d12_EMPTY3() {OutPutString("Called d3d12_EMPTY3"); return S_OK;};
     virtual HRESULT d3d12_EMPTY4() {OutPutString("Called d3d12_EMPTY4"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY5() {OutPutString("Called d3d12_EMPTY5"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY5(void* arg1, UINT64 arg2, UINT arg3, const void* arg4, void** ppObject) {
+        OutPutString("Called d3d12_EMPTY5"); 
+
+        return E_NOTIMPL;
+
+        *ppObject = new Empty();
+
+        return S_OK; //testing if the other function was actually supposed to be this one
+    };
     virtual HRESULT d3d12_EMPTY6() {OutPutString("Called d3d12_EMPTY6"); return S_OK;};
     virtual HRESULT d3d12_EMPTY7() {OutPutString("Called d3d12_EMPTY7"); return S_OK;};
     virtual HRESULT d3d12_EMPTY8() {OutPutString("Called d3d12_EMPTY8"); return S_OK;};
@@ -314,6 +330,23 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY18() {OutPutString("Called d3d12_EMPTY18"); return S_OK;};
     virtual HRESULT d3d12_EMPTY19() {OutPutString("Called d3d12_EMPTY19"); return S_OK;};
     virtual HRESULT d3d12_EMPTY20() {OutPutString("Called d3d12_EMPTY20"); return S_OK;};
+
+    virtual HRESULT d3d12_EMPTY21() {OutPutString("Called d3d12_EMPTY21"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY22() {OutPutString("Called d3d12_EMPTY22"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY23() {OutPutString("Called d3d12_EMPTY23"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY24() {OutPutString("Called d3d12_EMPTY24"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY25() {OutPutString("Called d3d12_EMPTY25"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY26() {OutPutString("Called d3d12_EMPTY26"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY27() {OutPutString("Called d3d12_EMPTY27"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY28() {OutPutString("Called d3d12_EMPTY28"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY29() {OutPutString("Called d3d12_EMPTY29"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY30(void* arg1, UINT64 arg2, UINT arg3, const void* arg4, void** ppObject) {
+        OutPutString("Called d3d12_EMPTY30"); 
+
+        *ppObject = new Empty();
+
+        return S_OK;
+    };
 
     virtual HRESULT d3d12_EMPTY31() {OutPutString("Called d3d12_EMPTY31"); return S_OK;};
     virtual HRESULT d3d12_EMPTY32() {OutPutString("Called d3d12_EMPTY32"); return S_OK;};
@@ -356,6 +389,51 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY78() {OutPutString("Called d3d12_EMPTY78"); return S_OK;};
     virtual HRESULT d3d12_EMPTY79() {OutPutString("Called d3d12_EMPTY79"); return S_OK;};
     virtual HRESULT d3d12_EMPTY80() {OutPutString("Called d3d12_EMPTY80"); return S_OK;};
+
+    virtual HRESULT d3d12_EMPTY91() {OutPutString("Called d3d12_EMPTY91"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY92() {OutPutString("Called d3d12_EMPTY92"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY93() {OutPutString("Called d3d12_EMPTY93"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY94() {OutPutString("Called d3d12_EMPTY94"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY95() {OutPutString("Called d3d12_EMPTY95"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY96() {OutPutString("Called d3d12_EMPTY96"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY97() {OutPutString("Called d3d12_EMPTY97"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY98() {OutPutString("Called d3d12_EMPTY98"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY99() {OutPutString("Called d3d12_EMPTY99"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY100() {OutPutString("Called d3d12_EMPTY100"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY101() {OutPutString("Called d3d12_EMPTY101"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY102() {OutPutString("Called d3d12_EMPTY102"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY103() {OutPutString("Called d3d12_EMPTY103"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY104() {OutPutString("Called d3d12_EMPTY104"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY105() {OutPutString("Called d3d12_EMPTY105"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY106() {OutPutString("Called d3d12_EMPTY106"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY107() {OutPutString("Called d3d12_EMPTY107"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY108() {OutPutString("Called d3d12_EMPTY108"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY109() {OutPutString("Called d3d12_EMPTY109"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY110() {OutPutString("Called d3d12_EMPTY110"); return S_OK;};
+
+    virtual HRESULT d3d12_EMPTY111() {OutPutString("Called d3d12_EMPTY111"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY112() {OutPutString("Called d3d12_EMPTY112"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY113() {OutPutString("Called d3d12_EMPTY113"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY114() {OutPutString("Called d3d12_EMPTY114"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY115() {OutPutString("Called d3d12_EMPTY115"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY116() {OutPutString("Called d3d12_EMPTY116"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY117() {OutPutString("Called d3d12_EMPTY117"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY118() {OutPutString("Called d3d12_EMPTY118"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY119() {OutPutString("Called d3d12_EMPTY119"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY120() {OutPutString("Called d3d12_EMPTY120"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY121() {OutPutString("Called d3d12_EMPTY121"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY122() {OutPutString("Called d3d12_EMPTY122"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY123() {OutPutString("Called d3d12_EMPTY123"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY124() {OutPutString("Called d3d12_EMPTY124"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY125() {OutPutString("Called d3d12_EMPTY125"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY126() {OutPutString("Called d3d12_EMPTY126"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY127() {OutPutString("Called d3d12_EMPTY127"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY128() {OutPutString("Called d3d12_EMPTY128"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY129() {OutPutString("Called d3d12_EMPTY129"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY130() {OutPutString("Called d3d12_EMPTY130"); return S_OK;};
+
+    virtual HRESULT d3d12_EMPTY131() {OutPutString("Called d3d12_EMPTY131"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY132() {OutPutString("Called d3d12_EMPTY132"); return S_OK;};
 };
 
 extern "C" {
