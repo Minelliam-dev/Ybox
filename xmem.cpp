@@ -41,55 +41,21 @@ extern "C" {
     __declspec(dllexport)
     PVOID XMemMapPhysicalPages(PVOID VirtualAddress, ULONG_PTR NumberOfPages, PULONG_PTR PageArray)
     {
-        OutPutString("Called XMemMapPhysicalPages (xmem.cpp)");
-
-        if (!MapUserPhysicalPages(VirtualAddress, NumberOfPages, PageArray))
-        {
-            OutPutString("MapUserPhysicalPages failed");
-            return nullptr;
-        }
-
-        return VirtualAddress;
+        SIZE_T bytes = (SIZE_T)NumberOfPages * 0x10000;
+        PVOID r = VirtualAlloc(VirtualAddress, bytes, MEM_COMMIT, PAGE_READWRITE);
+        printf("[XMem] MapPhysicalPages: addr=%p pages=%llu -> %p err=%lu\n",
+               VirtualAddress, (unsigned long long)NumberOfPages, r, r ? 0UL : GetLastError());
+        return r ? VirtualAddress : nullptr;
     }
 
     __declspec(dllexport)
     BOOL XMemAllocatePhysicalPages(ULONG_PTR Flags, PULONG_PTR NumberOfPages, PULONG_PTR PageArray)
     {
-        OutPutString("Called XMemAllocatePhysicalPages (xmem.cpp)");
-
-        if (!NumberOfPages || !PageArray)
-            return FALSE;
-
-        const ULONG_PTR requested = *NumberOfPages;
-        printf("Flags: 0x%llX\n", (unsigned long long)Flags);
-        printf("Requested pages: %llu\n",
-            (unsigned long long)requested);
-
+        if (!NumberOfPages || !PageArray) return FALSE;
         std::lock_guard<std::mutex> lock(PhysicalPagesMutex);
-
-        for (ULONG_PTR i = 0; i < requested; i++)
-        {
-            void* memory = VirtualAlloc(
-                nullptr,
-                65536,
-                MEM_RESERVE | MEM_COMMIT,
-                PAGE_READWRITE
-            );
-
-            if (!memory)
-            {
-                printf("[XMem] VirtualAlloc failed: %lu\n",
-                    GetLastError());
-
-                return FALSE;
-            }
-
-            ULONG_PTR id = NextPageID++;
-
-            PhysicalPages[id] = memory;
-            PageArray[i] = id;
-        }
-
+        for (ULONG_PTR i = 0; i < *NumberOfPages; i++) PageArray[i] = NextPageID++;
+        printf("[XMem] AllocatePhysicalPages: flags=0x%llX pages=%llu\n",
+               (unsigned long long)Flags, (unsigned long long)*NumberOfPages);
         return TRUE;
     }
 
@@ -149,11 +115,20 @@ extern "C" {
         return value * 2;
     }
 
-    DWORD GetWindowsTypeX(DWORD XboxType) {
+    DWORD GetWindowsTypeX(DWORD XboxType, bool* requiresAlloc2) {
         DWORD out = XboxType;
         
         if (out == 0x20402000 || out == 0x00002000 || out == 0x00003000) {
             out = MEM_RESERVE;
+        }
+        else if (out == 0x00042000 || out == 0x00000001) {
+            out = MEM_RESERVE | 0x00040000;
+
+            *requiresAlloc2 = true;
+        }
+        else if (out == 0x20406000) {
+            out = MEM_RESERVE | 0x00004000;   // = 0x6000, replace placeholder with a normal reservation
+            *requiresAlloc2 = true;
         }
         else if (out == 0x20003000) {
             out = MEM_RESERVE | MEM_COMMIT;
@@ -192,18 +167,19 @@ extern "C" {
     __declspec(dllexport)
     PVOID WINAPI XMemVirtualAlloc(PVOID address, SIZE_T size, DWORD type, DWORD attributes, DWORD protect)
     {
-        type = GetWindowsTypeX(type);
-
         printf("Called XMemVirtualAlloc (xmem.cpp) Allocation size: 0x%llX\n", (unsigned long long)size);
-        PVOID result = VirtualAlloc(address, size, type, GetWindowsProtectX(protect));
 
-        printf(
-            "[XMem] VirtualAlloc: size=%llX, type=%08X, protection=%08X, result=%p\n",
-            (unsigned long long)size,
-            type,
-            protect,
-            result
-        );
+        bool rqV2 = false;
+
+        type = GetWindowsTypeX(type, &rqV2);
+        protect = GetWindowsProtectX(protect);
+
+        PVOID result;
+        
+        if (!rqV2) result = VirtualAlloc(address, size, type, protect);
+        if (rqV2) result = VirtualAlloc2(GetCurrentProcess(), address, size, type, PAGE_NOACCESS, nullptr, 0);
+
+        printf("[XMem] VirtualAlloc: size=%llX, type=%08X, protection=%08X, result=%p\n", (unsigned long long)size, type, protect, result);
         
         return result;
     }

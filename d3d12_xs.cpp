@@ -4,7 +4,8 @@
 #include <wrl.h>
 #include <cstdio>
 #include <new>
-
+#include <cstddef>
+#include <utility>
 
 class UnknownCustom {
     private: int refCount = 1;
@@ -155,6 +156,48 @@ class Empty : public UnknownCustom {
     public: virtual HRESULT empty107() {printf("Called empty107 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty108() {printf("Called empty108 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty109() {printf("Called empty109 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty110() {printf("Called empty110 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty111() {printf("Called empty111 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty112() {printf("Called empty112 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty113() {printf("Called empty113 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty114() {printf("Called empty114 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty115() {printf("Called empty115 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty116() {printf("Called empty116 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty117() {printf("Called empty117 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty118() {printf("Called empty118 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty119() {printf("Called empty119 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty120() {printf("Called empty120 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty121() {printf("Called empty121 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty122() {printf("Called empty122 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty123() {printf("Called empty123 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty124() {printf("Called empty124 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty125() {printf("Called empty125 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty126() {printf("Called empty126 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty127() {printf("Called empty127 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty128() {printf("Called empty128 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty129() {printf("Called empty129 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+
+    public: virtual HRESULT empty130() {printf("Called empty130 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty131() {printf("Called empty131 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty132() {printf("Called empty132 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty133() {printf("Called empty133 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty134() {printf("Called empty134 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty135() {printf("Called empty135 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty136() {printf("Called empty136 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty137() {printf("Called empty137 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty138() {printf("Called empty138 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty139() {printf("Called empty139 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty140() {printf("Called empty140 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty141() {printf("Called empty141 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty142() {printf("Called empty142 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty143() {printf("Called empty143 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty144() {printf("Called empty144 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty145() {printf("Called empty145 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty146() {printf("Called empty146 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty147() {printf("Called empty147 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty148() {printf("Called empty148 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual HRESULT empty149() {printf("Called empty149 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
 };
 
 
@@ -177,21 +220,16 @@ class ID3D12XboxDevice : public ID3D12Device {
     }
     
     public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
-        OutPutString("Called QueryInterface (d3d12_xs.cpp)");
-        
-        *ppv = new Empty();
-
-        if (IsEqualIID(riid, __uuidof(IUnknown)) ||
-        IsEqualIID(riid, __uuidof(ID3D12Object)) ||
-        IsEqualIID(riid, __uuidof(ID3D12Device)))
-    {
-        *ppv = static_cast<ID3D12Device*>(this);
-        AddRef();
-        return S_OK;
+        if (!ppv) return E_POINTER;
+        if (IsEqualIID(riid, __uuidof(IUnknown)) || IsEqualIID(riid, __uuidof(ID3D12Object)) || IsEqualIID(riid, __uuidof(ID3D12Device))) {
+            *ppv = static_cast<ID3D12Device*>(this);
+            AddRef();
+            return S_OK;
+        }
+        printf("[Xbox DLL] Called QueryInterface (d3d12_xs.cpp)");
+        *ppv = nullptr;
+        return E_NOINTERFACE;
     }
-        
-        return S_OK;
-    };
     public: virtual ULONG AddRef() {
         OutPutString("Called AddRef (d3d12_xs.cpp)");
         return ++refCount;
@@ -231,12 +269,6 @@ class ID3D12XboxDevice : public ID3D12Device {
 
         return realDevice->CreateComputePipelineState(pDesc, riid, ppPipelineState);
     };
-
-    //public: HRESULT CreateCommandList(UINT nodeMask, D3D12_COMMAND_LIST_TYPE type, ID3D12CommandAllocator* pCommandAllocator, ID3D12PipelineState* pInitialState, REFIID riid, void** ppCommandList) override {
-    //    OutPutString("Called CreateCommandList (d3d12_xs.cpp)");
-//
-    //    return realDevice->CreateCommandList(type, pCommandAllocator, pInitialState, riid, ppCommandList);
-    //};
 
     public: HRESULT CreateDescriptorHeap(const D3D12_DESCRIPTOR_HEAP_DESC *pDescriptorHeapDesc, REFIID riid, void** ppvHeap) override {
         OutPutString("Called CreateDescriptorHeap (d3d12_xs.cpp)");
@@ -291,7 +323,13 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual void CreateShaderResourceView(ID3D12Resource*, const D3D12_SHADER_RESOURCE_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateShaderResourceView (d3d12_xs.cpp)");};
     virtual void CreateConstantBufferView(const D3D12_CONSTANT_BUFFER_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateConstantBufferView (d3d12_xs.cpp)");};
     virtual HRESULT CreateRootSignature(UINT, const void*, SIZE_T, const IID&, void** ) override {OutPutString("Called CreateRootSignature (d3d12_xs.cpp)"); return S_OK;};
-    virtual UINT GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE ) override {OutPutString("Called GetDescriptorHandleIncrementSize (d3d12_xs.cpp)"); return 0;};
+    virtual UINT GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE type) override {
+        OutPutString("Called GetDescriptorHandleIncrementSize (d3d12_xs.cpp)"); 
+        
+        HRESULT out = realDevice->GetDescriptorHandleIncrementSize(type);
+        printf("Result: %x\n", out);
+        return out;
+    };
     virtual HRESULT CheckFeatureSupport(D3D12_FEATURE, void*, UINT ) override {OutPutString("Called CheckFeatureSupport (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT CreateCommandList(UINT, D3D12_COMMAND_LIST_TYPE, ID3D12CommandAllocator*, ID3D12PipelineState*, const IID&, void** ) override {OutPutString("Called CreateCommandList (d3d12_xs.cpp)"); return S_OK;};
     virtual UINT GetNodeCount( ) override {OutPutString("Called GetNodeCount (d3d12_xs.cpp)"); return 0;};
@@ -306,15 +344,13 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY2() {OutPutString("Called d3d12_EMPTY2"); return S_OK;};
     virtual HRESULT d3d12_EMPTY3() {OutPutString("Called d3d12_EMPTY3"); return S_OK;};
     virtual HRESULT d3d12_EMPTY4() {OutPutString("Called d3d12_EMPTY4"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY5(void* arg1, UINT64 arg2, UINT arg3, const void* arg4, void** ppObject) {
-        OutPutString("Called d3d12_EMPTY5"); 
-
-        return E_NOTIMPL;
-
-        *ppObject = new Empty();
-
-        return S_OK; //testing if the other function was actually supposed to be this one
-    };
+    virtual HRESULT CreateCommandXboxQueue(const D3D12_COMMAND_QUEUE_DESC* pDesc, REFIID riid, void** ppCommandQueue) {
+        OutPutString("Called CreateCommandXboxQueue (d3d12_xs.cpp)");
+        D3D12_COMMAND_QUEUE_DESC desc = *pDesc;
+        desc.Flags &= D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT;
+        desc.NodeMask = 0;
+        return realDevice->CreateCommandQueue(&desc, riid, ppCommandQueue);
+    }
     virtual HRESULT d3d12_EMPTY6() {OutPutString("Called d3d12_EMPTY6"); return S_OK;};
     virtual HRESULT d3d12_EMPTY7() {OutPutString("Called d3d12_EMPTY7"); return S_OK;};
     virtual HRESULT d3d12_EMPTY8() {OutPutString("Called d3d12_EMPTY8"); return S_OK;};
@@ -340,11 +376,13 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY27() {OutPutString("Called d3d12_EMPTY27"); return S_OK;};
     virtual HRESULT d3d12_EMPTY28() {OutPutString("Called d3d12_EMPTY28"); return S_OK;};
     virtual HRESULT d3d12_EMPTY29() {OutPutString("Called d3d12_EMPTY29"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY30(void* arg1, UINT64 arg2, UINT arg3, const void* arg4, void** ppObject) {
-        OutPutString("Called d3d12_EMPTY30"); 
-
-        *ppObject = new Empty();
-
+    virtual HRESULT XboxCreateCommandList(const UINT* desc, ID3D12CommandAllocator* alloc, ID3D12PipelineState* pso, REFIID riid, void** ppv) {
+        OutPutString("Called XboxCreateCommandList (d3d12_xs)");
+        
+        ID3D12GraphicsCommandList* list = nullptr;
+        HRESULT hr = realDevice->CreateCommandList(0, (D3D12_COMMAND_LIST_TYPE)desc[0], alloc, pso, IID_PPV_ARGS(&list));
+        *ppv = new Empty();
+        
         return S_OK;
     };
 
