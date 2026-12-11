@@ -6,6 +6,8 @@
 #include <new>
 #include <cstddef>
 #include <utility>
+#include <cstdint>
+#include <vector>
 
 class UnknownCustom {
     private: int refCount = 1;
@@ -47,8 +49,8 @@ class Empty : public UnknownCustom {
     public: virtual HRESULT empty3() {printf("Called empty3 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty4() {printf("Called empty4 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty5() {printf("Called empty5 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
-    public: virtual HRESULT empty6() {printf("Called empty6 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
-    public: virtual HRESULT empty7() {printf("Called empty7 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual UINT64 empty6() {printf("Called empty6 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
+    public: virtual UINT64 empty7() {printf("Called empty7 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty8() {printf("Called empty8 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty9() {printf("Called empty9 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty10() {printf("Called empty10 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
@@ -200,7 +202,25 @@ class Empty : public UnknownCustom {
     public: virtual HRESULT empty149() {printf("Called empty149 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
 };
 
+class DescriptorHeapX : public Empty {
+public:
+    UINT64 cpuStart = 0;
 
+    DescriptorHeapX(UINT64 gameAddr, UINT64 size) {
+        // If the game didn't hand us memory, give it some so its own descriptor writes don't fault.
+        cpuStart = gameAddr ? gameAddr
+                            : (UINT64)VirtualAlloc(nullptr, size ? size : 0x10000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    }
+
+    UINT64 empty6() override { printf("[Xbox DLL] Heap GetCPUStart -> %p\n", (void*)cpuStart); return cpuStart; } // slot 9
+    UINT64 empty7() override { printf("[Xbox DLL] Heap GetGPUStart -> %p\n", (void*)cpuStart); return cpuStart; } // slot 10 (fake)
+};
+
+static bool LooksLikeGameMemory(UINT64 p, UINT64 size) {
+    if (!p || size == 0 || size > 0x40000000) return false;
+    MEMORY_BASIC_INFORMATION mbi{};
+    return VirtualQuery((void*)p, &mbi, sizeof(mbi)) && mbi.State == MEM_COMMIT;
+}
 
 class ID3D12XboxDevice : public ID3D12Device {
     private: ID3D12Device* realDevice;
@@ -252,11 +272,12 @@ class ID3D12XboxDevice : public ID3D12Device {
         return realDevice->CreateCommandQueue(pDesc, riid, ppCommandQueue);
     }
 
-    public: HRESULT CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE type, REFIID riid, void** ppCommandAllocator) override {
-        OutPutString("Called CreateCommandAllocator (d3d12_xs.cpp)");
-
-        return realDevice->CreateCommandAllocator(type, riid, ppCommandAllocator);
-    };
+    public: HRESULT STDMETHODCALLTYPE CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE type, REFIID riid, void** ppv)
+    {
+        printf("[Xbox DLL] CreateCommandAllocator type=%d (Empty)\n", type);
+        *ppv = new Empty();
+        return S_OK;
+    }
 
     public: HRESULT CreateGraphicsPipelineState(const D3D12_GRAPHICS_PIPELINE_STATE_DESC *pDesc, REFIID riid, void** ppPipelineState) override {
         OutPutString("Called CreateGraphicsPipelineState (d3d12_xs.cpp)");
@@ -270,11 +291,16 @@ class ID3D12XboxDevice : public ID3D12Device {
         return realDevice->CreateComputePipelineState(pDesc, riid, ppPipelineState);
     };
 
-    public: HRESULT CreateDescriptorHeap(const D3D12_DESCRIPTOR_HEAP_DESC *pDescriptorHeapDesc, REFIID riid, void** ppvHeap) override {
-        OutPutString("Called CreateDescriptorHeap (d3d12_xs.cpp)");
+    public: HRESULT CreateDescriptorHeap(const D3D12_DESCRIPTOR_HEAP_DESC* pDesc, REFIID riid, void** ppvHeap) override {
+        const UINT64* ext = reinterpret_cast<const UINT64*>(reinterpret_cast<const char*>(pDesc) + 16);
+        UINT64 size = (UINT64)pDesc->NumDescriptors * realDevice->GetDescriptorHandleIncrementSize(pDesc->Type);
+        UINT64 addr = LooksLikeGameMemory(ext[0], ext[1]) ? ext[0] : 0;
 
-        return realDevice->CreateDescriptorHeap(pDescriptorHeapDesc, riid, ppvHeap);
-    };
+
+        printf("[Xbox DLL] CreateDescriptorHeap (d3d12_xs)\n");
+        *ppvHeap = new DescriptorHeapX(addr, size);
+        return S_OK;
+    }
 
     public: HRESULT CreateCommittedResource(const D3D12_HEAP_PROPERTIES *pHeapProperties, D3D12_HEAP_FLAGS HeapFlags, const D3D12_RESOURCE_DESC *pDesc, D3D12_RESOURCE_STATES InitialResourceState, const D3D12_CLEAR_VALUE *pOptimizedClearValue, REFIID riidResource, void **ppvResource) override {
         OutPutString("Called CreateCommittedResource (d3d12_xs.cpp)");
@@ -306,13 +332,14 @@ class ID3D12XboxDevice : public ID3D12Device {
 
         return idk;
     };
-    virtual D3D12_RESOURCE_ALLOCATION_INFO* GetResourceAllocationInfo(D3D12_RESOURCE_ALLOCATION_INFO* result, UINT visibleMask, UINT numResourceDescs, const D3D12_RESOURCE_DESC* descs) override
-    {
-        OutPutString("Called GetResourceAllocationInfo (d3d12_xs.cpp)");
+    virtual D3D12_RESOURCE_ALLOCATION_INFO* GetResourceAllocationInfo(D3D12_RESOURCE_ALLOCATION_INFO* result, UINT visibleMask, UINT numResourceDescs, const D3D12_RESOURCE_DESC* descs) override {
+        auto* self = reinterpret_cast<ID3D12XboxDevice*>(result);
+        auto* out  = reinterpret_cast<D3D12_RESOURCE_ALLOCATION_INFO*>(this);
 
-        *result = realDevice->GetResourceAllocationInfo(visibleMask, numResourceDescs, descs);
+        *out = self->realDevice->GetResourceAllocationInfo(visibleMask, numResourceDescs, descs);
 
-        return result;
+        printf("[Xbox DLL] GetResourceAllocationInfo (d3d12_xs.cpp)");
+        return out;
     }
     virtual void CopyDescriptorsSimple(UINT, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_CPU_DESCRIPTOR_HANDLE, D3D12_DESCRIPTOR_HEAP_TYPE ) override {OutPutString("Called CopyDescriptorsSimple (d3d12_xs.cpp)");};
     virtual void CopyDescriptors(UINT, const D3D12_CPU_DESCRIPTOR_HANDLE*, const UINT*, UINT, const D3D12_CPU_DESCRIPTOR_HANDLE*, const UINT*, D3D12_DESCRIPTOR_HEAP_TYPE ) override {OutPutString("Called CopyDescriptors (d3d12_xs.cpp)");};
@@ -322,7 +349,13 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual void CreateUnorderedAccessView(ID3D12Resource*, ID3D12Resource*, const D3D12_UNORDERED_ACCESS_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateUnorderedAccessView (d3d12_xs.cpp)");};
     virtual void CreateShaderResourceView(ID3D12Resource*, const D3D12_SHADER_RESOURCE_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateShaderResourceView (d3d12_xs.cpp)");};
     virtual void CreateConstantBufferView(const D3D12_CONSTANT_BUFFER_VIEW_DESC*, D3D12_CPU_DESCRIPTOR_HANDLE ) override {OutPutString("Called CreateConstantBufferView (d3d12_xs.cpp)");};
-    virtual HRESULT CreateRootSignature(UINT, const void*, SIZE_T, const IID&, void** ) override {OutPutString("Called CreateRootSignature (d3d12_xs.cpp)"); return S_OK;};
+    virtual HRESULT CreateRootSignature(UINT nodeMask, const void* blob, SIZE_T blobSize, const IID& riid, void** ppvRootSignature) override
+    {
+        HRESULT hr = realDevice->CreateRootSignature(0, blob, blobSize, riid, ppvRootSignature);
+        printf("[Xbox DLL] CreateRootSignature size=%llu hr=0x%08lX -> %p\n",
+               (unsigned long long)blobSize, (unsigned long)hr, ppvRootSignature ? *ppvRootSignature : nullptr);
+        return hr;
+    }
     virtual UINT GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE type) override {
         OutPutString("Called GetDescriptorHandleIncrementSize (d3d12_xs.cpp)"); 
         
@@ -364,7 +397,11 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY16() {OutPutString("Called d3d12_EMPTY16"); return S_OK;};
     virtual HRESULT d3d12_EMPTY17() {OutPutString("Called d3d12_EMPTY17"); return S_OK;};
     virtual HRESULT d3d12_EMPTY18() {OutPutString("Called d3d12_EMPTY18"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY19() {OutPutString("Called d3d12_EMPTY19"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY19(const void* desc, void* a2, void* a3, REFIID riid, void** ppv) {
+        printf("[Xbox DLL] CreatePipelineState (slot 62) desc=%p -> Empty\n", desc);
+        if (ppv) *ppv = new Empty();
+        return S_OK;
+    }
     virtual HRESULT d3d12_EMPTY20() {OutPutString("Called d3d12_EMPTY20"); return S_OK;};
 
     virtual HRESULT d3d12_EMPTY21() {OutPutString("Called d3d12_EMPTY21"); return S_OK;};
@@ -421,7 +458,45 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY72() {OutPutString("Called d3d12_EMPTY72"); return S_OK;};
     virtual HRESULT d3d12_EMPTY73() {OutPutString("Called d3d12_EMPTY73"); return S_OK;};
     virtual HRESULT d3d12_EMPTY74() {OutPutString("Called d3d12_EMPTY74"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY75() {OutPutString("Called d3d12_EMPTY75"); return S_OK;};
+    virtual D3D12_RESOURCE_ALLOCATION_INFO* STDMETHODCALLTYPE GetResourceAllocationInfo1_X(void* selfPtr, UINT visibleMask, UINT numDescs, const D3D12_RESOURCE_DESC* descs, D3D12_RESOURCE_ALLOCATION_INFO1* info1)
+    {
+        auto* self = reinterpret_cast<ID3D12XboxDevice*>(selfPtr);
+        auto* out  = reinterpret_cast<D3D12_RESOURCE_ALLOCATION_INFO*>(this);
+
+        std::vector<D3D12_RESOURCE_DESC> pc(descs, descs + numDescs);
+        for (auto& d : pc) {
+            if (d.Dimension == D3D12_RESOURCE_DIMENSION_BUFFER) d.Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR;
+            else if ((UINT)d.Layout > 3) d.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+            d.Flags = (D3D12_RESOURCE_FLAGS)(d.Flags & 0x7F);
+            if (d.Alignment != 0 && d.Alignment != 0x1000 && d.Alignment != 0x10000 && d.Alignment != 0x400000)
+                d.Alignment = 0;
+        }
+
+        typedef D3D12_RESOURCE_ALLOCATION_INFO* (STDMETHODCALLTYPE *Fn)(
+            void*, D3D12_RESOURCE_ALLOCATION_INFO*, UINT, UINT,
+            const D3D12_RESOURCE_DESC*, D3D12_RESOURCE_ALLOCATION_INFO1*);
+        void* real = self->realDevice;
+        Fn fn = (Fn)(*(void***)real)[56];
+
+        D3D12_RESOURCE_ALLOCATION_INFO r{};
+        fn(real, &r, 0, numDescs, pc.data(), info1);
+
+        if (r.SizeInBytes == UINT64_MAX) {
+            for (auto& d : pc) if (d.Alignment == 0x1000) d.Alignment = 0;
+            fn(real, &r, 0, numDescs, pc.data(), info1);
+        }
+
+        if (r.SizeInBytes == UINT64_MAX || r.SizeInBytes == 0) {
+            const auto& d = descs[0];
+            UINT64 sz = d.Width * (UINT64)(d.Height ? d.Height : 1) * (d.DepthOrArraySize ? d.DepthOrArraySize : 1) * 16;
+            r.SizeInBytes = (sz + 0xFFFF) & ~0xFFFFull;
+            r.Alignment   = 0x10000;
+            printf("[Xbox DLL] GetResourceAllocationInfo1: real call failed, estimating %llu bytes\n", r.SizeInBytes);
+        }
+
+        *out = r;
+        return out;
+    }
     virtual HRESULT d3d12_EMPTY76() {OutPutString("Called d3d12_EMPTY76"); return S_OK;};
     virtual HRESULT d3d12_EMPTY77() {OutPutString("Called d3d12_EMPTY77"); return S_OK;};
     virtual HRESULT d3d12_EMPTY78() {OutPutString("Called d3d12_EMPTY78"); return S_OK;};
@@ -482,6 +557,26 @@ extern "C" {
         OutputDebugStringA(message);
         printf("[Xbox DLL] %s\n", message);
     };
+
+    static LONG CALLBACK SkipGameAsserts(EXCEPTION_POINTERS* e)
+    {
+        if (e->ExceptionRecord->ExceptionCode == EXCEPTION_BREAKPOINT) {
+            ULONG_PTR rip = e->ContextRecord->Rip;
+            if (rip >= 0x140000000 && rip < 0x14B06D000) {          // inside game_scarlett_master
+                printf("[Ybox] skipped game int3 at %p\n", (void*)rip);
+                e->ContextRecord->Rip += 1;                          // step over the 1-byte int3
+                return EXCEPTION_CONTINUE_EXECUTION;
+            }
+        }
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+
+    BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID)
+    {
+        if (reason == DLL_PROCESS_ATTACH)
+            AddVectoredExceptionHandler(1, SkipGameAsserts);
+        return TRUE;
+    }
     
     __declspec(dllexport)
     HRESULT D3D12XboxCreateDevice(IUnknown* adapter, D3D_FEATURE_LEVEL featureLevel, REFIID uuid, void** ptr)
@@ -500,12 +595,22 @@ extern "C" {
         return S_OK;
     }
 
+    typedef HRESULT (WINAPI* PFN_SerializeVRS)(const D3D12_VERSIONED_ROOT_SIGNATURE_DESC*, ID3DBlob**, ID3DBlob**);
+
+    HRESULT FakeSerializeVersionedRootSignature(const D3D12_VERSIONED_ROOT_SIGNATURE_DESC* pRootSignature, ID3DBlob** ppBlob, ID3DBlob** ppErrorBlob)
+    {
+        static PFN_SerializeVRS real =
+            (PFN_SerializeVRS)GetProcAddress(LoadLibraryA("d3d12.dll"), "D3D12SerializeVersionedRootSignature");
+        if (!real) { printf("[Xbox DLL] real D3D12SerializeVersionedRootSignature not found\n"); return E_FAIL; }
+        return real(pRootSignature, ppBlob, ppErrorBlob);
+    }
+    
     __declspec(dllexport)
     HRESULT D3D12SerializeVersionedRootSignature(const D3D12_VERSIONED_ROOT_SIGNATURE_DESC* pRootSignature, ID3DBlob** ppBlob, ID3DBlob** ppErrorBlob)
     {
         OutPutString("Called D3D12SerializeVersionedRootSignature (d3d12_xs.cpp)");
         
-        return D3D12SerializeVersionedRootSignature(pRootSignature, ppBlob, ppErrorBlob);
+        return FakeSerializeVersionedRootSignature(pRootSignature, ppBlob, ppErrorBlob);
     }
 
     __declspec(dllexport)

@@ -100,11 +100,16 @@ extern "C" {
     }
 
     __declspec(dllexport)
-    BOOL XMemMapPhysicalPagesScatter(PVOID *VirtualAddressArray, ULONG_PTR NumberOfPages, PULONG_PTR PageArray)
+    BOOL XMemMapPhysicalPagesScatter(PVOID* VirtualAddressArray, ULONG_PTR NumberOfPages, PULONG_PTR PageArray)
     {
-        OutPutString("Called XMemMapPhysicalPagesScatter (xmem.cpp)");
-        
-        return false;
+        for (ULONG_PTR i = 0; i < NumberOfPages; i++)
+            if (VirtualAddressArray[i] && !VirtualAlloc(VirtualAddressArray[i], 0x10000, MEM_COMMIT, PAGE_READWRITE)) {
+                printf("[XMem] Scatter: page %llu at %p failed err=%lu\n",
+                       (unsigned long long)i, VirtualAddressArray[i], GetLastError());
+                return FALSE;
+            }
+        printf("[XMem] Scatter: %llu pages mapped\n", (unsigned long long)NumberOfPages);
+        return TRUE;
     }
 
     __declspec(dllexport)
@@ -177,7 +182,18 @@ extern "C" {
         PVOID result;
         
         if (!rqV2) result = VirtualAlloc(address, size, type, protect);
-        if (rqV2) result = VirtualAlloc2(GetCurrentProcess(), address, size, type, PAGE_NOACCESS, nullptr, 0);
+        if (rqV2) {
+            // VirtualAlloc2 isn't in MinGW's kernel32 import lib, so look it up at runtime.
+            typedef PVOID (WINAPI *VirtualAlloc2_t)(HANDLE, PVOID, SIZE_T, ULONG, ULONG, void*, ULONG);
+            static VirtualAlloc2_t pVirtualAlloc2 = (VirtualAlloc2_t)GetProcAddress(
+                GetModuleHandleA("kernelbase.dll"), "VirtualAlloc2");
+            if (!pVirtualAlloc2)
+                pVirtualAlloc2 = (VirtualAlloc2_t)GetProcAddress(GetModuleHandleA("kernel32.dll"), "VirtualAlloc2");
+            if (pVirtualAlloc2)
+                result = pVirtualAlloc2(GetCurrentProcess(), address, size, type, PAGE_NOACCESS, nullptr, 0);
+            else
+                printf("[XMem] VirtualAlloc2 not found!\n");
+        }
 
         printf("[XMem] VirtualAlloc: size=%llX, type=%08X, protection=%08X, result=%p\n", (unsigned long long)size, type, protect, result);
         
