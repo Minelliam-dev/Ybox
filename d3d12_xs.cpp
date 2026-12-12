@@ -9,14 +9,83 @@
 #include <cstdint>
 #include <vector>
 
+struct ResourceX {
+    void** vtbl;
+    LONG refs;
+    void* device;
+    D3D12_RESOURCE_DESC desc;
+    UINT64 gpuVA;
+    void* cpuMem;
+};
+
+static UINT64  WINAPI Q_Nop() { return 0; }
+
+static void* g_resVtbl[64];
+
+static HRESULT WINAPI R_QI(ResourceX* r, REFIID, void** ppv) { if (!ppv) return E_POINTER; *ppv = r; InterlockedIncrement(&r->refs); return S_OK; }
+static ULONG   WINAPI R_AddRef (ResourceX* r) { return InterlockedIncrement(&r->refs); }
+static ULONG   WINAPI R_Release(ResourceX* r) { return InterlockedDecrement(&r->refs); }   // never freed
+static HRESULT WINAPI R_GetDevice(ResourceX* r, REFIID, void** ppv) { if (ppv) *ppv = r->device; return S_OK; }
+
+static HRESULT WINAPI R_Map(ResourceX* r, UINT, const D3D12_RANGE*, void** pData) {
+    if (pData) *pData = r->cpuMem;
+    return r->cpuMem ? S_OK : E_FAIL;
+}
+
+static D3D12_RESOURCE_DESC* WINAPI R_GetDesc(void* a, void* b) {
+    ResourceX* r; D3D12_RESOURCE_DESC* out;
+    if (*(void***)a == g_resVtbl) { r = (ResourceX*)a; out = (D3D12_RESOURCE_DESC*)b; }
+    else                          { r = (ResourceX*)b; out = (D3D12_RESOURCE_DESC*)a; }
+    *out = r->desc;
+    return out;
+}
+
+static UINT64 WINAPI R_GetGPUVirtualAddress(ResourceX* r) { return r->gpuVA; }
+
+static void InitResVtbl() {
+    if (g_resVtbl[0]) return;
+    for (auto& s : g_resVtbl) s = (void*)Q_Nop;
+    g_resVtbl[0]  = (void*)R_QI;
+    g_resVtbl[1]  = (void*)R_AddRef;
+    g_resVtbl[2]  = (void*)R_Release;
+    g_resVtbl[7]  = (void*)R_GetDevice;
+    g_resVtbl[8]  = (void*)R_Map;
+    g_resVtbl[10] = (void*)R_GetDesc;
+    g_resVtbl[11] = (void*)R_GetGPUVirtualAddress;
+}
+
+static UINT64 EstimateResourceSize(const D3D12_RESOURCE_DESC* d) {
+    if (d->Dimension == D3D12_RESOURCE_DIMENSION_BUFFER) return d->Width ? d->Width : 0x10000;
+    UINT64 sz = d->Width * (UINT64)(d->Height ? d->Height : 1) * (d->DepthOrArraySize ? d->DepthOrArraySize : 1) * 16;
+    return (sz + 0xFFFF) & ~0xFFFFull;
+}
+
+static void* MakeResource(void* device, const D3D12_RESOURCE_DESC* desc, UINT64 gpuVA) {
+    InitResVtbl();
+    auto* r   = new ResourceX{};
+    r->vtbl   = g_resVtbl;
+    r->refs   = 1;
+    r->device = device;
+    if (desc) r->desc = *desc;
+    if (gpuVA) {
+        r->gpuVA  = gpuVA;
+        r->cpuMem = (void*)gpuVA;
+    } else {
+        UINT64 size = desc ? EstimateResourceSize(desc) : 0x10000;
+        r->cpuMem = VirtualAlloc(nullptr, size, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        r->gpuVA  = (UINT64)r->cpuMem;
+    }
+    return r;
+}
+
 class UnknownCustom {
     private: int refCount = 1;
     
     public: virtual HRESULT QueryInterface(REFIID riid, void** ppv) {
-        OutPutString("Called AddRef (d3d12_xs.cpp)");
-
-        //*ppv = nullptr;
-
+        OutPutString("Called QueryInterface (d3d12_xs.cpp)");
+        if (!ppv) return E_POINTER;
+        *ppv = this;
+        AddRef();
         return S_OK;
     };
     public: virtual ULONG AddRef() {
@@ -42,6 +111,8 @@ class UnknownCustom {
 class Empty : public UnknownCustom {
 
     void PrintType() {};
+
+    alignas(16) unsigned char xboxPad[0x2000] = {};
 
     public: virtual HRESULT empty() {printf("Called empty (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
     public: virtual HRESULT empty1() {printf("Called empty1 (d3d12_xs.cpp)\n"); PrintType(); return S_OK;};
@@ -207,14 +278,150 @@ public:
     UINT64 cpuStart = 0;
 
     DescriptorHeapX(UINT64 gameAddr, UINT64 size) {
-        // If the game didn't hand us memory, give it some so its own descriptor writes don't fault.
-        cpuStart = gameAddr ? gameAddr
-                            : (UINT64)VirtualAlloc(nullptr, size ? size : 0x10000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+        cpuStart = gameAddr ? gameAddr : (UINT64)VirtualAlloc(nullptr, size ? size : 0x10000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     }
 
     UINT64 empty6() override { printf("[Xbox DLL] Heap GetCPUStart -> %p\n", (void*)cpuStart); return cpuStart; } // slot 9
     UINT64 empty7() override { printf("[Xbox DLL] Heap GetGPUStart -> %p\n", (void*)cpuStart); return cpuStart; } // slot 10 (fake)
 };
+
+struct QueueX {
+    void**                   vtbl;
+    LONG                     refs;
+    ID3D12CommandQueue*      real;
+    void*                    device;
+    D3D12_COMMAND_QUEUE_DESC desc;
+};
+
+struct FenceX {
+    void**                vtbl;
+    LONG                  refs;
+    void*                 device;
+    volatile UINT64       value;
+    CRITICAL_SECTION      lock;
+    std::vector<std::pair<UINT64, HANDLE>> waits;   // SetEventOnCompletion requests
+};
+
+static void* g_fenceVtbl[64];
+
+static void FenceSetValue(FenceX* f, UINT64 v) {
+    EnterCriticalSection(&f->lock);
+    if (v > f->value) f->value = v;
+    for (size_t i = 0; i < f->waits.size(); ) {
+        if (f->waits[i].first <= f->value) { SetEvent(f->waits[i].second); f->waits.erase(f->waits.begin() + i); }
+        else ++i;
+    }
+    LeaveCriticalSection(&f->lock);
+}
+
+static UINT64  WINAPI F_Nop() { return 0; }
+static HRESULT WINAPI F_QI(FenceX* f, REFIID, void** ppv) { if (!ppv) return E_POINTER; *ppv = f; InterlockedIncrement(&f->refs); return S_OK; }
+static ULONG   WINAPI F_AddRef (FenceX* f) { return InterlockedIncrement(&f->refs); }
+static ULONG   WINAPI F_Release(FenceX* f) { return InterlockedDecrement(&f->refs); }   // never freed
+static HRESULT WINAPI F_GetDevice(FenceX* f, REFIID, void** ppv) { if (ppv) *ppv = f->device; return S_OK; }
+static UINT64  WINAPI F_GetCompletedValue(FenceX* f) { return f->value; }
+
+static HRESULT WINAPI F_SetEventOnCompletion(FenceX* f, UINT64 v, HANDLE ev) {
+    EnterCriticalSection(&f->lock);
+    bool done = v <= f->value;
+    if (!done && ev) f->waits.push_back({ v, ev });
+    LeaveCriticalSection(&f->lock);
+    if (done && ev) SetEvent(ev);
+    return S_OK;
+}
+
+static HRESULT WINAPI F_Signal(FenceX* f, UINT64 v) { FenceSetValue(f, v); return S_OK; }
+static volatile UINT64* WINAPI F_GetValueAddress(FenceX* f) { return &f->value; }
+
+static void InitFenceVtbl() {
+    if (g_fenceVtbl[0]) return;
+    for (auto& s : g_fenceVtbl) s = (void*)F_Nop;
+    g_fenceVtbl[0]  = (void*)F_QI;
+    g_fenceVtbl[1]  = (void*)F_AddRef;
+    g_fenceVtbl[2]  = (void*)F_Release;
+    g_fenceVtbl[7]  = (void*)F_GetDevice;
+    g_fenceVtbl[8]  = (void*)F_GetCompletedValue;
+    g_fenceVtbl[9]  = (void*)F_SetEventOnCompletion;
+    g_fenceVtbl[10] = (void*)F_Signal;
+    g_fenceVtbl[12] = (void*)F_GetValueAddress;
+}
+
+static void* MakeFence(void* device, UINT64 initial) {
+    InitFenceVtbl();
+    void* mem = VirtualAlloc(nullptr, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    auto* f   = new (mem) FenceX();
+    f->vtbl   = g_fenceVtbl;
+    f->refs   = 1;
+    f->device = device;
+    f->value  = initial;
+    InitializeCriticalSection(&f->lock);
+    return f;
+}
+
+static bool IsFenceX(void* p) { return p && *(void***)p == g_fenceVtbl; }
+
+static void* g_queueVtbl[64];
+
+static HRESULT WINAPI Q_QI(QueueX* q, REFIID riid, void** ppv) {
+    if (!ppv) return E_POINTER;
+    *ppv = q; InterlockedIncrement(&q->refs); return S_OK;
+}
+static ULONG   WINAPI Q_AddRef (QueueX* q) { return InterlockedIncrement(&q->refs); }
+static ULONG   WINAPI Q_Release(QueueX* q) { return InterlockedDecrement(&q->refs); }
+
+static HRESULT WINAPI Q_GetDevice(QueueX* q, REFIID, void** ppv) { if (ppv) *ppv = q->device; return S_OK; }
+
+static HRESULT WINAPI Q_Submit(QueueX* q, UINT n, void** lists) {
+    static int logged = 0;
+    if (logged++ < 5) printf("[Xbox DLL] Queue submit (%u lists) -> ignored\n", n);
+    return S_OK;
+}
+
+static HRESULT WINAPI Q_Signal(QueueX* q, ID3D12Fence* f, UINT64 v) {
+    if (IsFenceX(f)) { FenceSetValue((FenceX*)f, v); return S_OK; }   // submits are ignored, so the "GPU" is done instantly
+    return q->real->Signal(f, v);
+}
+static HRESULT WINAPI Q_Wait(QueueX* q, ID3D12Fence* f, UINT64 v) {
+    if (IsFenceX(f)) return S_OK;
+    return q->real->Wait(f, v);
+}
+static HRESULT WINAPI Q_GetTimestampFrequency(QueueX* q, UINT64* f) { return q->real->GetTimestampFrequency(f); }
+static HRESULT WINAPI Q_GetClockCalibration(QueueX* q, UINT64* g, UINT64* c) { return q->real->GetClockCalibration(g, c); }
+
+static D3D12_COMMAND_QUEUE_DESC* WINAPI Q_GetDesc(void* a, void* b) {
+    QueueX* q; D3D12_COMMAND_QUEUE_DESC* out;
+    if (*(void***)a == g_queueVtbl) { q = (QueueX*)a; out = (D3D12_COMMAND_QUEUE_DESC*)b; }
+    else { q = (QueueX*)b; out = (D3D12_COMMAND_QUEUE_DESC*)a; }
+    *out = q->desc;
+    return out;
+}
+
+static void InitQueueVtbl() {
+    if (g_queueVtbl[0]) return;
+    for (auto& slot : g_queueVtbl) slot = (void*)Q_Nop;
+    g_queueVtbl[0]  = (void*)Q_QI;
+    g_queueVtbl[1]  = (void*)Q_AddRef;
+    g_queueVtbl[2]  = (void*)Q_Release;
+    g_queueVtbl[7]  = (void*)Q_GetDevice;
+    g_queueVtbl[12] = (void*)Q_Submit;
+    g_queueVtbl[16] = (void*)Q_Signal;
+    g_queueVtbl[17] = (void*)Q_Wait;
+    g_queueVtbl[18] = (void*)Q_GetTimestampFrequency;
+    g_queueVtbl[19] = (void*)Q_GetClockCalibration;
+    g_queueVtbl[20] = (void*)Q_GetDesc;
+    g_queueVtbl[35] = (void*)Q_Submit;
+}
+
+static void* WrapQueue(ID3D12CommandQueue* real, const D3D12_COMMAND_QUEUE_DESC* d, void* xboxDevice) {
+    InitQueueVtbl();
+    auto* q = (QueueX*)VirtualAlloc(nullptr, 0x1000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
+    q->vtbl   = g_queueVtbl;
+    q->refs   = 1;
+    q->real   = real;
+    q->device = xboxDevice;
+    if (d) q->desc = *d;
+    return q;
+}
 
 static bool LooksLikeGameMemory(UINT64 p, UINT64 size) {
     if (!p || size == 0 || size > 0x40000000) return false;
@@ -269,7 +476,13 @@ class ID3D12XboxDevice : public ID3D12Device {
     public: HRESULT CreateCommandQueue(const D3D12_COMMAND_QUEUE_DESC* pDesc, REFIID riid, void** ppCommandQueue) override {
         OutPutString("Called CreateCommandQueue (d3d12_xs.cpp)");
 
-        return realDevice->CreateCommandQueue(pDesc, riid, ppCommandQueue);
+        D3D12_COMMAND_QUEUE_DESC desc = *pDesc;
+        desc.NodeMask = 0;
+        ID3D12CommandQueue* realQ = nullptr;
+        HRESULT hr = realDevice->CreateCommandQueue(&desc, __uuidof(ID3D12CommandQueue), (void**)&realQ);
+        if (FAILED(hr)) { printf("[Xbox DLL] CreateCommandQueue failed hr=0x%08lX\n", (unsigned long)hr); return hr; }
+        *ppCommandQueue = WrapQueue(realQ, &desc, this);
+        return S_OK;
     }
 
     public: HRESULT STDMETHODCALLTYPE CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE type, REFIID riid, void** ppv)
@@ -316,7 +529,12 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT CreateQueryHeap(const D3D12_QUERY_HEAP_DESC*, const IID&, void** ) override {OutPutString("Called CreateQueryHeap (d3d12_xs.cpp)"); return S_OK;};
     virtual void GetCopyableFootprints(const D3D12_RESOURCE_DESC*, UINT, UINT, UINT64, D3D12_PLACED_SUBRESOURCE_FOOTPRINT*, UINT*, UINT64*, UINT64* ) override {OutPutString("Called GetCopyableFootprints (d3d12_xs.cpp)"); return;};
     virtual HRESULT GetDeviceRemovedReason( ) override {OutPutString("Called GetDeviceRemovedReason (d3d12_xs.cpp)"); return S_OK;};
-    HRESULT CreateFence(UINT64 initialValue, D3D12_FENCE_FLAGS flags, const IID& riid, void** ppFence) override {OutPutString("Called CreateFence (d3d12_xs.cpp)"); return realDevice->CreateFence(initialValue, flags, riid, ppFence);}
+    HRESULT CreateFence(UINT64 initialValue, D3D12_FENCE_FLAGS flags, const IID& riid, void** ppFence) override {
+        *ppFence = MakeFence(this, initialValue);
+        char b[96]; sprintf(b, "[Xbox DLL] CreateFence -> FenceX %p (init %llu)", *ppFence, initialValue);
+        OutPutString(b);
+        return S_OK;
+    }
     virtual HRESULT Evict(UINT, ID3D12Pageable* const* ) override {OutPutString("Called Evict (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT MakeResident(UINT, ID3D12Pageable* const* ) override {OutPutString("Called MakeResident (d3d12_xs.cpp)"); return S_OK;};
     virtual HRESULT OpenSharedHandleByName(const WCHAR*, DWORD, void** ) override {OutPutString("Called OpenSharedHandleByName (d3d12_xs.cpp)"); return S_OK;};
@@ -382,7 +600,11 @@ class ID3D12XboxDevice : public ID3D12Device {
         D3D12_COMMAND_QUEUE_DESC desc = *pDesc;
         desc.Flags &= D3D12_COMMAND_QUEUE_FLAG_DISABLE_GPU_TIMEOUT;
         desc.NodeMask = 0;
-        return realDevice->CreateCommandQueue(&desc, riid, ppCommandQueue);
+        ID3D12CommandQueue* realQ = nullptr;
+        HRESULT hr = realDevice->CreateCommandQueue(&desc, __uuidof(ID3D12CommandQueue), (void**)&realQ);
+        if (FAILED(hr)) { printf("[Xbox DLL] CreateCommandXboxQueue failed hr=0x%08lX\n", (unsigned long)hr); return hr; }
+        *ppCommandQueue = WrapQueue(realQ, &desc, this);
+        return S_OK;
     }
     virtual HRESULT d3d12_EMPTY6() {OutPutString("Called d3d12_EMPTY6"); return S_OK;};
     virtual HRESULT d3d12_EMPTY7() {OutPutString("Called d3d12_EMPTY7"); return S_OK;};
@@ -390,9 +612,16 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY9() {OutPutString("Called d3d12_EMPTY9"); return S_OK;};
     virtual HRESULT d3d12_EMPTY10() {OutPutString("Called d3d12_EMPTY10"); return S_OK;};
     virtual HRESULT d3d12_EMPTY11() {OutPutString("Called d3d12_EMPTY11"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY12() {OutPutString("Called d3d12_EMPTY12"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY12(void* entry, UINT count, const void* descs, REFIID riid, void** ppv) {
+        printf("[Xbox DLL] slot 55 create (count=%u) -> Empty\n", count);
+        if (ppv) *ppv = new Empty();
+        return S_OK;
+    }
     virtual HRESULT d3d12_EMPTY13() {OutPutString("Called d3d12_EMPTY13"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY14() {OutPutString("Called d3d12_EMPTY14"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY14(const void* desc, REFIID riid, void** ppv) {
+        if (ppv) *ppv = new Empty();
+        return S_OK;
+    }
     virtual HRESULT d3d12_EMPTY15() {OutPutString("Called d3d12_EMPTY15"); return S_OK;};
     virtual HRESULT d3d12_EMPTY16() {OutPutString("Called d3d12_EMPTY16"); return S_OK;};
     virtual HRESULT d3d12_EMPTY17() {OutPutString("Called d3d12_EMPTY17"); return S_OK;};
@@ -407,7 +636,10 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY21() {OutPutString("Called d3d12_EMPTY21"); return S_OK;};
     virtual HRESULT d3d12_EMPTY22() {OutPutString("Called d3d12_EMPTY22"); return S_OK;};
     virtual HRESULT d3d12_EMPTY23() {OutPutString("Called d3d12_EMPTY23"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY24() {OutPutString("Called d3d12_EMPTY24"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY24(const void* desc, REFIID riid, void** ppv) {
+        if (ppv) *ppv = new Empty();
+        return S_OK;
+    }
     virtual HRESULT d3d12_EMPTY25() {OutPutString("Called d3d12_EMPTY25"); return S_OK;};
     virtual HRESULT d3d12_EMPTY26() {OutPutString("Called d3d12_EMPTY26"); return S_OK;};
     virtual HRESULT d3d12_EMPTY27() {OutPutString("Called d3d12_EMPTY27"); return S_OK;};
@@ -415,9 +647,7 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY29() {OutPutString("Called d3d12_EMPTY29"); return S_OK;};
     virtual HRESULT XboxCreateCommandList(const UINT* desc, ID3D12CommandAllocator* alloc, ID3D12PipelineState* pso, REFIID riid, void** ppv) {
         OutPutString("Called XboxCreateCommandList (d3d12_xs)");
-        
-        ID3D12GraphicsCommandList* list = nullptr;
-        HRESULT hr = realDevice->CreateCommandList(0, (D3D12_COMMAND_LIST_TYPE)desc[0], alloc, pso, IID_PPV_ARGS(&list));
+
         *ppv = new Empty();
         
         return S_OK;
@@ -516,13 +746,19 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY101() {OutPutString("Called d3d12_EMPTY101"); return S_OK;};
     virtual HRESULT d3d12_EMPTY102() {OutPutString("Called d3d12_EMPTY102"); return S_OK;};
     virtual HRESULT d3d12_EMPTY103() {OutPutString("Called d3d12_EMPTY103"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY104() {OutPutString("Called d3d12_EMPTY104"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY104(const D3D12_HEAP_PROPERTIES* heap, UINT heapFlags, const D3D12_RESOURCE_DESC* desc, UINT state, const void* clear, void* a6, void* a7, void* a8, REFIID riid, void** ppv) {
+        if (ppv) *ppv = MakeResource(this, desc, 0);
+        return S_OK;
+    }
     virtual HRESULT d3d12_EMPTY105() {OutPutString("Called d3d12_EMPTY105"); return S_OK;};
     virtual HRESULT d3d12_EMPTY106() {OutPutString("Called d3d12_EMPTY106"); return S_OK;};
     virtual HRESULT d3d12_EMPTY107() {OutPutString("Called d3d12_EMPTY107"); return S_OK;};
     virtual HRESULT d3d12_EMPTY108() {OutPutString("Called d3d12_EMPTY108"); return S_OK;};
     virtual HRESULT d3d12_EMPTY109() {OutPutString("Called d3d12_EMPTY109"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY110() {OutPutString("Called d3d12_EMPTY110"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY110(UINT64 gpuVA, const D3D12_RESOURCE_DESC* desc, UINT state, const void* clear, REFIID riid, void** ppv) {
+        if (ppv) *ppv = MakeResource(this, desc, gpuVA);
+        return S_OK;
+    }
 
     virtual HRESULT d3d12_EMPTY111() {OutPutString("Called d3d12_EMPTY111"); return S_OK;};
     virtual HRESULT d3d12_EMPTY112() {OutPutString("Called d3d12_EMPTY112"); return S_OK;};
