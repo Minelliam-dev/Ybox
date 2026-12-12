@@ -8,6 +8,130 @@
 #include <utility>
 #include <cstdint>
 #include <vector>
+#include <dxgi1_4.h>
+
+void OutPutString(const char* message)
+{
+    OutputDebugStringA(message);
+    printf("[Xbox DLL] %s\n", message);
+};
+
+struct QueueX {
+    void**                   vtbl;
+    LONG                     refs;
+    ID3D12CommandQueue*      real;
+    void*                    device;
+    D3D12_COMMAND_QUEUE_DESC desc;
+};
+
+static HWND                       g_wnd;
+static ID3D12Device*              g_rdev;
+static ID3D12CommandQueue*        g_pq;
+static IDXGISwapChain3*           g_swap;
+static ID3D12DescriptorHeap*      g_rtvHeap;
+static UINT                       g_rtvInc;
+static ID3D12CommandAllocator*    g_pAlloc;
+static ID3D12GraphicsCommandList* g_pList;
+static ID3D12Fence*               g_pFence;
+static HANDLE                     g_pEvent;
+static UINT64                     g_pVal;
+static BOOL CALLBACK FindGameWindowCb(HWND h, LPARAM lp) {
+    DWORD pid = 0; GetWindowThreadProcessId(h, &pid);
+    if (pid != GetCurrentProcessId() || !IsWindowVisible(h) || GetWindow(h, GW_OWNER)) return TRUE;
+    RECT rc; GetClientRect(h, &rc);
+    if (rc.right - rc.left < 64 || rc.bottom - rc.top < 64) return TRUE;   // skip tiny helper windows
+    *(HWND*)lp = h;
+    return FALSE;
+}
+
+static HWND FindGameWindow() {
+    HWND h = nullptr;
+    EnumWindows(FindGameWindowCb, (LPARAM)&h);
+    return h;
+}
+
+static UINT g_bbW, g_bbH;
+
+static bool InitPresenter(QueueX* q) {
+    g_wnd = FindGameWindow();
+    if (!g_wnd) return false;                                  // not created yet, try again next present
+
+    if (FAILED(q->real->GetDevice(IID_PPV_ARGS(&g_rdev)))) return false;
+
+    D3D12_COMMAND_QUEUE_DESC qd = {}; qd.Type = D3D12_COMMAND_LIST_TYPE_DIRECT;
+    g_rdev->CreateCommandQueue(&qd, IID_PPV_ARGS(&g_pq));
+
+    RECT rc; GetClientRect(g_wnd, &rc);
+    g_bbW = rc.right - rc.left; g_bbH = rc.bottom - rc.top;
+
+    IDXGIFactory4* fac = nullptr;
+    if (FAILED(CreateDXGIFactory2(0, IID_PPV_ARGS(&fac)))) return false;
+    DXGI_SWAP_CHAIN_DESC1 sd = {};
+    sd.Width = g_bbW; sd.Height = g_bbH; sd.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    sd.SampleDesc.Count = 1; sd.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    sd.BufferCount = 2; sd.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    IDXGISwapChain1* sc1 = nullptr;
+    HRESULT hr = fac->CreateSwapChainForHwnd(g_pq, g_wnd, &sd, nullptr, nullptr, &sc1);
+    fac->MakeWindowAssociation(g_wnd, DXGI_MWA_NO_ALT_ENTER);   // the game handles its own input
+    fac->Release();
+    if (FAILED(hr)) { printf("[Ybox] CreateSwapChainForHwnd failed hr=0x%08lX\n", (unsigned long)hr); return false; }
+    sc1->QueryInterface(IID_PPV_ARGS(&g_swap)); sc1->Release();
+
+    D3D12_DESCRIPTOR_HEAP_DESC hd = {}; hd.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV; hd.NumDescriptors = 2;
+    g_rdev->CreateDescriptorHeap(&hd, IID_PPV_ARGS(&g_rtvHeap));
+    g_rtvInc = g_rdev->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+
+    g_rdev->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&g_pAlloc));
+    g_rdev->CreateCommandList(0, D3D12_COMMAND_LIST_TYPE_DIRECT, g_pAlloc, nullptr, IID_PPV_ARGS(&g_pList));
+    g_pList->Close();
+    g_rdev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&g_pFence));
+    g_pEvent = CreateEventW(nullptr, FALSE, FALSE, nullptr);
+    printf("[Ybox] presenter ready on game window %p (%ux%u)\n", (void*)g_wnd, g_bbW, g_bbH);
+    return true;
+}
+
+static void Barrier(ID3D12Resource* res, D3D12_RESOURCE_STATES a, D3D12_RESOURCE_STATES b) {
+    D3D12_RESOURCE_BARRIER br = {}; br.Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+    br.Transition.pResource = res; br.Transition.StateBefore = a; br.Transition.StateAfter = b;
+    br.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+    g_pList->ResourceBarrier(1, &br);
+}
+
+static void PresentFrame(QueueX* q) {
+    static bool failed = false;
+    if (failed) return;
+    if (!g_swap) {
+        if (!g_wnd && !FindGameWindow()) return;              // window not up yet, retry next frame
+        if (!InitPresenter(q)) { failed = true; return; }
+    }
+
+    RECT rc; GetClientRect(g_wnd, &rc);
+    UINT w = rc.right - rc.left, h = rc.bottom - rc.top;
+    if (w && h && (w != g_bbW || h != g_bbH)) {               // window resized
+        g_swap->ResizeBuffers(0, w, h, DXGI_FORMAT_UNKNOWN, 0);
+        g_bbW = w; g_bbH = h;
+    }
+
+    UINT idx = g_swap->GetCurrentBackBufferIndex();
+    ID3D12Resource* bb = nullptr; g_swap->GetBuffer(idx, IID_PPV_ARGS(&bb));
+    D3D12_CPU_DESCRIPTOR_HANDLE rtv = g_rtvHeap->GetCPUDescriptorHandleForHeapStart();
+    rtv.ptr += idx * g_rtvInc;
+    g_rdev->CreateRenderTargetView(bb, nullptr, rtv);
+
+    g_pAlloc->Reset(); g_pList->Reset(g_pAlloc, nullptr);
+    Barrier(bb, D3D12_RESOURCE_STATE_PRESENT, D3D12_RESOURCE_STATE_RENDER_TARGET);
+    float t = (float)(g_pVal % 60) / 60.0f;
+    float col[4] = { 0.1f, t, 1.0f - t, 1.0f };
+    g_pList->ClearRenderTargetView(rtv, col, 0, nullptr);
+    Barrier(bb, D3D12_RESOURCE_STATE_RENDER_TARGET, D3D12_RESOURCE_STATE_PRESENT);
+    g_pList->Close();
+    ID3D12CommandList* l = g_pList; g_pq->ExecuteCommandLists(1, &l);
+    g_swap->Present(1, 0);
+
+    g_pq->Signal(g_pFence, ++g_pVal);
+    if (g_pFence->GetCompletedValue() < g_pVal) { g_pFence->SetEventOnCompletion(g_pVal, g_pEvent); WaitForSingleObject(g_pEvent, 1000); }
+    bb->Release();
+}
 
 struct ResourceX {
     void** vtbl;
@@ -285,14 +409,6 @@ public:
     UINT64 empty7() override { printf("[Xbox DLL] Heap GetGPUStart -> %p\n", (void*)cpuStart); return cpuStart; } // slot 10 (fake)
 };
 
-struct QueueX {
-    void**                   vtbl;
-    LONG                     refs;
-    ID3D12CommandQueue*      real;
-    void*                    device;
-    D3D12_COMMAND_QUEUE_DESC desc;
-};
-
 struct FenceX {
     void**                vtbl;
     LONG                  refs;
@@ -396,6 +512,13 @@ static D3D12_COMMAND_QUEUE_DESC* WINAPI Q_GetDesc(void* a, void* b) {
     return out;
 }
 
+static HRESULT WINAPI Q_PresentX(QueueX* q, UINT planes, void** bufEntry, UINT64 token, UINT flags) {
+    static int logged = 0;
+    if (logged++ < 10) printf("[Ybox] PresentX planes=%u buf=%p token=%llu\n", planes, bufEntry ? *bufEntry : nullptr, (unsigned long long)token);
+    PresentFrame(q);
+    return S_OK;
+}
+
 static void InitQueueVtbl() {
     if (g_queueVtbl[0]) return;
     for (auto& slot : g_queueVtbl) slot = (void*)Q_Nop;
@@ -409,7 +532,7 @@ static void InitQueueVtbl() {
     g_queueVtbl[18] = (void*)Q_GetTimestampFrequency;
     g_queueVtbl[19] = (void*)Q_GetClockCalibration;
     g_queueVtbl[20] = (void*)Q_GetDesc;
-    g_queueVtbl[35] = (void*)Q_Submit;
+    g_queueVtbl[35] = (void*)Q_PresentX;
 }
 
 static void* WrapQueue(ID3D12CommandQueue* real, const D3D12_COMMAND_QUEUE_DESC* d, void* xboxDevice) {
@@ -591,6 +714,45 @@ class ID3D12XboxDevice : public ID3D12Device {
 
     public:
 
+    static UINT64 HashBytes(const void* p, size_t n) {
+        UINT64 h = 1469598103934665603ull;
+        for (size_t i = 0; i < n; i++) { h ^= ((const unsigned char*)p)[i]; h *= 1099511628211ull; }
+        return h;
+    }
+
+    static bool Readable(UINT64 v, size_t n) {
+        if (v < 0x10000 || v > 0x7fffffffffffull) return false;
+        MEMORY_BASIC_INFORMATION mbi;
+        if (!VirtualQuery((void*)v, &mbi, sizeof mbi) || mbi.State != MEM_COMMIT) return false;
+        if (mbi.Protect & (PAGE_NOACCESS | PAGE_GUARD)) return false;
+        return v + n <= (UINT64)mbi.BaseAddress + mbi.RegionSize;
+    }
+
+    static void TryDumpBlob(UINT64 v, const char* tag) {
+        static std::vector<UINT64> seen;
+        static int fileNo = 0;
+        if (fileNo >= 300 || !Readable(v, 32) || memcmp((void*)v, "DXBC", 4) != 0) return;
+        UINT32 size = *(UINT32*)(v + 24);
+        if (size < 32 || size > 16 * 1024 * 1024 || !Readable(v, size)) return;
+        // skip Microsoft's BVH builder shaders
+        for (UINT32 i = 0; i + 14 < size; i++)
+            if (!memcmp((char*)v + i, "XboxBvhBuilder", 14)) return;
+        UINT64 h = HashBytes((void*)v, size);
+        for (UINT64 s : seen) if (s == h) return;
+        seen.push_back(h);
+        char name[64]; sprintf(name, "ybox_%s_%04d.dxbc", tag, fileNo++);
+        if (FILE* f = fopen(name, "wb")) { fwrite((void*)v, 1, size, f); fclose(f); }
+    }
+
+    static void DumpShadersNear(const void* p, const char* tag, int depth = 2) {
+        if (!Readable((UINT64)p, 64 * 8)) return;
+        const UINT64* q = (const UINT64*)p;
+        for (int i = 0; i < 64; i++) {
+            TryDumpBlob(q[i], tag);
+            if (depth > 1 && Readable(q[i], 64 * 8)) DumpShadersNear((const void*)q[i], tag, depth - 1);
+        }
+    }
+
     virtual HRESULT d3d12_EMPTY1() {OutPutString("Called d3d12_EMPTY1"); return S_OK;};
     virtual HRESULT d3d12_EMPTY2() {OutPutString("Called d3d12_EMPTY2"); return S_OK;};
     virtual HRESULT d3d12_EMPTY3() {OutPutString("Called d3d12_EMPTY3"); return S_OK;};
@@ -613,7 +775,8 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY10() {OutPutString("Called d3d12_EMPTY10"); return S_OK;};
     virtual HRESULT d3d12_EMPTY11() {OutPutString("Called d3d12_EMPTY11"); return S_OK;};
     virtual HRESULT d3d12_EMPTY12(void* entry, UINT count, const void* descs, REFIID riid, void** ppv) {
-        printf("[Xbox DLL] slot 55 create (count=%u) -> Empty\n", count);
+        DumpShadersNear(descs, "s55");
+        DumpShadersNear(entry, "s55");
         if (ppv) *ppv = new Empty();
         return S_OK;
     }
@@ -627,7 +790,7 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY17() {OutPutString("Called d3d12_EMPTY17"); return S_OK;};
     virtual HRESULT d3d12_EMPTY18() {OutPutString("Called d3d12_EMPTY18"); return S_OK;};
     virtual HRESULT d3d12_EMPTY19(const void* desc, void* a2, void* a3, REFIID riid, void** ppv) {
-        printf("[Xbox DLL] CreatePipelineState (slot 62) desc=%p -> Empty\n", desc);
+        DumpShadersNear(desc, "s62");
         if (ppv) *ppv = new Empty();
         return S_OK;
     }
@@ -659,7 +822,20 @@ class ID3D12XboxDevice : public ID3D12Device {
     virtual HRESULT d3d12_EMPTY34() {OutPutString("Called d3d12_EMPTY34"); return S_OK;};
     virtual HRESULT d3d12_EMPTY35() {OutPutString("Called d3d12_EMPTY35"); return S_OK;};
     virtual HRESULT d3d12_EMPTY36() {OutPutString("Called d3d12_EMPTY36"); return S_OK;};
-    virtual HRESULT d3d12_EMPTY37() {OutPutString("Called d3d12_EMPTY37"); return S_OK;};
+    virtual HRESULT d3d12_EMPTY37(UINT type, UINT timeoutMs, const UINT64* prevToken, UINT flags, UINT64* token) {
+        static volatile LONG64 frameToken = 0;
+        static LARGE_INTEGER freq, last;
+        if (!freq.QuadPart) { QueryPerformanceFrequency(&freq); QueryPerformanceCounter(&last); }
+
+        if (timeoutMs != 0) {                                   // real wait: pace to ~60 Hz
+            LARGE_INTEGER now; QueryPerformanceCounter(&now);
+            LONGLONG target = last.QuadPart + freq.QuadPart / 60;
+            if (now.QuadPart < target) Sleep((DWORD)((target - now.QuadPart) * 1000 / freq.QuadPart));
+            QueryPerformanceCounter(&last);
+        }
+        if (token) *token = (UINT64)InterlockedIncrement64(&frameToken);
+        return S_OK;
+    }
     virtual HRESULT d3d12_EMPTY38() {OutPutString("Called d3d12_EMPTY38"); return S_OK;};
     virtual HRESULT d3d12_EMPTY39() {OutPutString("Called d3d12_EMPTY39"); return S_OK;};
     virtual HRESULT d3d12_EMPTY40() {OutPutString("Called d3d12_EMPTY40"); return S_OK;};
@@ -786,13 +962,6 @@ class ID3D12XboxDevice : public ID3D12Device {
 };
 
 extern "C" {
-
-    __declspec(dllexport)
-    void OutPutString(const char* message)
-    {
-        OutputDebugStringA(message);
-        printf("[Xbox DLL] %s\n", message);
-    };
 
     static LONG CALLBACK SkipGameAsserts(EXCEPTION_POINTERS* e)
     {
